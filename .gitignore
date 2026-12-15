@@ -1,0 +1,16 @@
+node_modules/
+.cache/
+.remotion/
+*.tsbuildinfo
+*.log
+/System/Cache/
+/System/Temp/
+/Projects/*/Export/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.npmrc
+Thumbs.db
+.DS_Store

@@ -1,0 +1,26 @@
+{
+  "name": "youtube-studio",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "studio": "remotion studio",
+    "typecheck": "tsc --noEmit",
+    "preview": "remotion render TechnicalTest \"Projects/000 - Technical Test/Export/Preview.mp4\" --scale=0.5 --crf=28 --concurrency=1 --x264-preset=veryfast",
+    "production": "remotion render TechnicalTest \"Projects/000 - Technical Test/Export/Production.mp4\" --scale=1 --crf=18 --concurrency=2 --x264-preset=fast"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.550",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2"
+  },
+  "overrides": {
+    "@babel/core": "7.29.19"
+  }
+}
