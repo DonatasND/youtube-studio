@@ -1,11 +1,12 @@
 import {clamp, defineCharacter, joint, masked, type Artwork, type Context} from '../../../Engine/Components/Character';
 import {attach, type Transform} from '../../../Engine/Components/Motion';
+import {drawGrip, type Pinch} from './Grip';
 import {head, type Face} from './Head';
 
 export type State =
   | {direction: 'front' | 'profile' | 'back'}
   | ({direction: 'quarter'; lean?: number; tilt?: number; shoulder?: number; elbow?: number;
-      pinch?: {open: number; grip: number; betweenFingers: (g:Context)=>void};
+      wrist?:number; pinch?:Pinch;
     } & Face);
 
 export type Quarter = Extract<State,{direction:'quarter'}>;
@@ -13,14 +14,15 @@ const waist = {x:619,y:421}, shoulder = {x:531,y:249}, elbow = {x:506,y:378};
 const base = {x:600,y:1013};
 const leanAngle = (s:Quarter)=>clamp(s.lean ?? 0,-3,3);
 const armAngle = (s:Quarter)=>clamp(s.shoulder ?? 0,-36,12);
+const wristAngle = (s:Quarter)=>clamp(s.wrist ?? 0,-12,12);
 const bendAngle = (s:Quarter)=>clamp(s.elbow ?? 0,0,114);
 
 export function armAnchors(root:Transform, s:Quarter) {
   const torso = attach(root,{...waist, rotation:leanAngle(s)},base);
   const upper = attach(torso,{...shoulder, rotation:armAngle(s)},waist);
   const lower = attach(upper,{...elbow, rotation:-bendAngle(s)},shoulder);
-  return {torso, upper, lower, wrist:attach(lower,{x:511,y:501},elbow),
-    grip:attach(lower,{x:544,y:550,rotation:90},elbow)};
+  const wrist=attach(lower,{x:511,y:501,rotation:90+wristAngle(s)},elbow);
+  return {torso, upper, lower, wrist, grip:attach(wrist,{x:58,y:-17})};
 }
 
 const views = {
@@ -96,26 +98,8 @@ function quarter(g: Context, sheet: Artwork, master: Artwork, state: Quarter) {
         const fingers = () => masked(g,'M478 424 H534 L527 464 L529 503 Q550 523 553 530 Q566 574 554 571 Q550 570 541 546 L542 570 Q559 593 552 597 Q550 598 547 596 Q547 603 537 598 L521 591 L501 576 L490 491 L475 444Z',sprite);
         if (!state.pinch) fingers();
         else {
-          // Вырезаем исходный большой палец. Карточка проходит между ладонью и пальцем.
-          masked(g,'M465 399 H540 L529 503 Q529 520 541 546 L542 571 L566 605 H462Z',fingers);
-          const {open,grip,betweenFingers} = state.pinch;
-          g.save();
-          g.resetTransform();
-          betweenFingers(g);
-          g.restore();
-          const spread = clamp(open)*(1-clamp(grip));
-          const x = 544+16*spread, y = 550-13*spread;
-          g.save();
-          const thumb = new Path2D(`M528 501 Q531 508 ${x+4} ${y-13}
-            Q${x+12} ${y+5} ${x+2} ${y+7} Q${x-4} ${y+8} ${x-8} ${y-4}
-            Q527 529 518 525`);
-          g.fillStyle='#f9a558'; g.fill(thumb);
-          g.lineWidth=1.8; g.strokeStyle='#321504'; g.stroke(thumb);
-          g.fillStyle='#cd692e';
-          g.fill(new Path2D(`M520 525 Q532 528 ${x-6} ${y-3} Q530 530 520 525`));
-          g.fillStyle='#ffbf79';
-          g.beginPath();g.ellipse(x+1,y,4,5,-.4,0,2*Math.PI);g.fill();
-          g.restore();
+          masked(g,'M465 399 H540 V499 H465Z',fingers);
+          drawGrip(g,state.pinch,wristAngle(state));
         }
       });
       // Складки собираются над сгибом, длина костей не меняется.
@@ -124,7 +108,11 @@ function quarter(g: Context, sheet: Artwork, master: Artwork, state: Quarter) {
       masked(g,`M479 ${seam} L481 316 L488 278 Q484 232 510 210 Q531 192 551 207 Q579 221 580 270 L${545+lift*.23} ${seam}Z`,sprite);
       g.save();
       g.translate(lift*.17,-lift);
-      masked(g,'M477 402 Q462 398 470 374 L466 365 L480 355 Q496 328 547 354 L537 371 Q548 391 533 402 Q506 377 477 402Z',sprite);
+      const fold=clamp((bend-98)/16);
+      joint(g,504,379,-10*fold,()=>{
+        masked(g,`M477 402 Q462 398 470 374 L466 365 L480 355 Q496 328 547 354 L537 371
+          Q548 391 537 ${398-5*fold} Q534 ${402-4*fold} 529 ${399-3*fold} Q506 379 477 402Z`,sprite);
+      });
       g.restore();
     });
   });

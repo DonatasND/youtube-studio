@@ -33,7 +33,7 @@ export function attach(parent: Transform, local: Transform, pivot: Point = origi
 }
 
 // Замораживаем мировую позу в момент разрыва связи независимо от порядка кадров.
-export function attachment(frame: number, from: number, until: number, sample: (frame:number)=>Transform) {
+export function attachment<T extends Transform>(frame: number, from: number, until: number, sample: (frame:number)=>T) {
   return sample(Math.max(from,Math.min(until,frame)));
 }
 
@@ -43,6 +43,12 @@ export function place(g:CanvasRenderingContext2D, pose:Transform, pivot:Point=or
   g.scale(pose.scale ?? 1,pose.scale ?? 1);
   g.translate(-pivot.x,-pivot.y);
   g.globalAlpha *= pose.opacity ?? 1;
+}
+
+// В плоскости дороги ось Y направлена вдаль. Знак нормали меняется при встречном движении.
+export function lanePose(axis:Transform, width:number, side:'right'|'left'='right', reverse=false) {
+  const offset=(side==='right' ? -1 : 1)*(reverse ? -1 : 1)*width/2;
+  return attach(axis,{x:0,y:offset,rotation:reverse ? 180 : 0});
 }
 
 // Кубическая кривая в плоскости опоры. Ориентация следует касательной.
