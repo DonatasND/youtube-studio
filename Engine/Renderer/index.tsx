@@ -1,8 +1,11 @@
+import scene from '../../Projects/005 - Scene Direction Foundation Test/Project.json';
+import {Coast} from '../../Projects/005 - Scene Direction Foundation Test/Scenes/Coast';
+import {Room} from '../../Projects/005 - Scene Direction Foundation Test/Scenes/Room';
 import motion from '../../Projects/004 - Motion Foundation Test/Project.json';
 import {MotionDiagnostics} from '../../Projects/004 - Motion Foundation Test/Scenes/MotionDiagnostics';
 import diagnostic from '../../Projects/003 - Character Foundation Test/Project.json';
 import {Diagnostics} from '../../Projects/003 - Character Foundation Test/Scenes/Diagnostics';
-import {Composition, Html5Audio, registerRoot, Series} from 'remotion';
+import {Composition, Html5Audio, registerRoot, Series, useCurrentFrame} from 'remotion';
 import pilot from '../../Projects/002 - The Missing Village/Project.json';
 import {Photograph} from '../../Projects/002 - The Missing Village/Scenes/001 - Photograph';
 import {WrongTurn} from '../../Projects/002 - The Missing Village/Scenes/002 - WrongTurn';
@@ -62,8 +65,15 @@ const TheMissingVillage = () => (
   </>
 );
 
+const SceneDiagnostics = () => {
+  const frame=useCurrentFrame(), cut=scene.scenes[0].durationInFrames;
+  return frame<cut ? <Coast frame={frame}/> : <Room frame={frame-cut}/>;
+};
+
 const Root = () => (
   <>
+  <Composition id={scene.id} component={SceneDiagnostics} width={scene.width} height={scene.height}
+    fps={scene.fps} durationInFrames={scene.scenes.reduce((n,s)=>n+s.durationInFrames,0)} />
   <Composition id={pilot.id} component={TheMissingVillage} width={pilot.width}
     height={pilot.height} fps={pilot.fps} durationInFrames={pilot.durationInFrames} />
   <Composition
