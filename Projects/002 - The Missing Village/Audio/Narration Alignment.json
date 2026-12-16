@@ -1,0 +1,2028 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "audio": "Narration.mp3",
+    "sha256": "45CEE32C8551307784A13842DE4E601DCD25A4C2938456180F2039095C60686E",
+    "language": "ru",
+    "durationSeconds": 62.667755102040815,
+    "fps": 30,
+    "sampleRate": 44100,
+    "channels": 1,
+    "bitrate": 128000,
+    "mp3Frames": 2399,
+    "decodedSamples": 2763120,
+    "decoder": "Windows Media Foundation"
+  },
+  "alignment": {
+    "method": "Пороговые паузы, динамическое программирование по акустическим классам, проверка и коррекция агентом по спектру и прослушиванию.",
+    "tool": "System/Scripts/EstimateSpeech.py",
+    "toolVersion": "1 (Python 3.12.14, NumPy 2.3.5)",
+    "model": null,
+    "confidence": null,
+    "stepSeconds": 0.01,
+    "frameRule": "[floor(startSeconds × 30), ceil(endSeconds × 30))",
+    "pauseRule": "Оценки промежутков между словами от 0,14 с и края файла. Не абсолютная тишина.",
+    "normalization": "1976 → найнтин сэвэнти сикс",
+    "statusLegend": {
+      "reviewedEstimate": "Оценка после прослушивания",
+      "uncertain": "Слитная речь или слабая граница. Для монтажа использовать целую фразу."
+    }
+  },
+  "warnings": [
+    "1976 произнесено по-английски (nineteen seventy-six), год — по-русски.",
+    "MP3 длиннее декодированного PCM на 528 отсчётов. Метки привязаны к началу PCM. Проверить задержку декодера в Remotion.",
+    "autoStartSeconds — черновой результат алгоритма до проверки. Точность в один кадр не подтверждена."
+  ],
+  "words": [
+    {
+      "id": 1,
+      "phraseId": 1,
+      "scriptWordId": 1,
+      "original": "На",
+      "startSeconds": 0.05,
+      "endSeconds": 0.21,
+      "startFrame": 1,
+      "endFrameExclusive": 7,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 0.05
+    },
+    {
+      "id": 2,
+      "phraseId": 1,
+      "scriptWordId": 2,
+      "original": "фотографии",
+      "startSeconds": 0.21,
+      "endSeconds": 0.96,
+      "startFrame": 6,
+      "endFrameExclusive": 29,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 0.21
+    },
+    {
+      "id": 3,
+      "phraseId": 1,
+      "scriptWordId": 3,
+      "original": "сделанной",
+      "startSeconds": 0.96,
+      "endSeconds": 1.53,
+      "startFrame": 28,
+      "endFrameExclusive": 46,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 0.67
+    },
+    {
+      "id": 4,
+      "phraseId": 1,
+      "scriptWordId": 4,
+      "original": "пятьдесят",
+      "startSeconds": 1.53,
+      "endSeconds": 2.15,
+      "startFrame": 45,
+      "endFrameExclusive": 65,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 1.51
+    },
+    {
+      "id": 5,
+      "phraseId": 1,
+      "scriptWordId": 5,
+      "original": "лет",
+      "startSeconds": 2.15,
+      "endSeconds": 2.35,
+      "startFrame": 64,
+      "endFrameExclusive": 71,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 2.15
+    },
+    {
+      "id": 6,
+      "phraseId": 1,
+      "scriptWordId": 6,
+      "original": "назад",
+      "startSeconds": 2.35,
+      "endSeconds": 2.92,
+      "startFrame": 70,
+      "endFrameExclusive": 88,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 2.37
+    },
+    {
+      "id": 7,
+      "phraseId": 1,
+      "scriptWordId": 7,
+      "original": "он",
+      "startSeconds": 3.23,
+      "endSeconds": 3.4,
+      "startFrame": 96,
+      "endFrameExclusive": 102,
+      "status": "uncertain",
+      "autoStartSeconds": 3.1
+    },
+    {
+      "id": 8,
+      "phraseId": 1,
+      "scriptWordId": 8,
+      "original": "увидел",
+      "startSeconds": 3.4,
+      "endSeconds": 3.81,
+      "startFrame": 102,
+      "endFrameExclusive": 115,
+      "status": "uncertain",
+      "autoStartSeconds": 3.23
+    },
+    {
+      "id": 9,
+      "phraseId": 1,
+      "scriptWordId": 9,
+      "original": "самого",
+      "startSeconds": 3.81,
+      "endSeconds": 4.27,
+      "startFrame": 114,
+      "endFrameExclusive": 129,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 3.81
+    },
+    {
+      "id": 10,
+      "phraseId": 1,
+      "scriptWordId": 10,
+      "original": "себя",
+      "startSeconds": 4.27,
+      "endSeconds": 4.78,
+      "startFrame": 128,
+      "endFrameExclusive": 144,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 4.27
+    },
+    {
+      "id": 11,
+      "phraseId": 2,
+      "scriptWordId": 11,
+      "original": "Всё",
+      "startSeconds": 5.42,
+      "endSeconds": 5.65,
+      "startFrame": 162,
+      "endFrameExclusive": 170,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 5.39
+    },
+    {
+      "id": 12,
+      "phraseId": 2,
+      "scriptWordId": 12,
+      "original": "началось",
+      "startSeconds": 5.65,
+      "endSeconds": 6.3,
+      "startFrame": 169,
+      "endFrameExclusive": 189,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 5.65
+    },
+    {
+      "id": 13,
+      "phraseId": 2,
+      "scriptWordId": 13,
+      "original": "с",
+      "startSeconds": 6.3,
+      "endSeconds": 6.43,
+      "startFrame": 189,
+      "endFrameExclusive": 193,
+      "status": "uncertain",
+      "autoStartSeconds": 6.25
+    },
+    {
+      "id": 14,
+      "phraseId": 2,
+      "scriptWordId": 14,
+      "original": "обычной",
+      "startSeconds": 6.43,
+      "endSeconds": 7,
+      "startFrame": 192,
+      "endFrameExclusive": 210,
+      "status": "uncertain",
+      "autoStartSeconds": 6.43
+    },
+    {
+      "id": 15,
+      "phraseId": 2,
+      "scriptWordId": 15,
+      "original": "ошибки",
+      "startSeconds": 7,
+      "endSeconds": 7.54,
+      "startFrame": 210,
+      "endFrameExclusive": 227,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 7.03
+    },
+    {
+      "id": 16,
+      "phraseId": 2,
+      "scriptWordId": 16,
+      "original": "навигатора",
+      "startSeconds": 7.54,
+      "endSeconds": 8.27,
+      "startFrame": 226,
+      "endFrameExclusive": 249,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 7.47
+    },
+    {
+      "id": 17,
+      "phraseId": 3,
+      "scriptWordId": 17,
+      "original": "Возвращаясь",
+      "startSeconds": 8.69,
+      "endSeconds": 9.4,
+      "startFrame": 260,
+      "endFrameExclusive": 282,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 8.69
+    },
+    {
+      "id": 18,
+      "phraseId": 3,
+      "scriptWordId": 18,
+      "original": "домой",
+      "startSeconds": 9.4,
+      "endSeconds": 9.85,
+      "startFrame": 282,
+      "endFrameExclusive": 296,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 9.38
+    },
+    {
+      "id": 19,
+      "phraseId": 3,
+      "scriptWordId": 19,
+      "original": "он",
+      "startSeconds": 10.06,
+      "endSeconds": 10.21,
+      "startFrame": 301,
+      "endFrameExclusive": 307,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 10.06
+    },
+    {
+      "id": 20,
+      "phraseId": 3,
+      "scriptWordId": 20,
+      "original": "свернул",
+      "startSeconds": 10.21,
+      "endSeconds": 10.66,
+      "startFrame": 306,
+      "endFrameExclusive": 320,
+      "status": "uncertain",
+      "autoStartSeconds": 10.22
+    },
+    {
+      "id": 21,
+      "phraseId": 3,
+      "scriptWordId": 21,
+      "original": "на",
+      "startSeconds": 10.66,
+      "endSeconds": 10.83,
+      "startFrame": 319,
+      "endFrameExclusive": 325,
+      "status": "uncertain",
+      "autoStartSeconds": 10.78
+    },
+    {
+      "id": 22,
+      "phraseId": 3,
+      "scriptWordId": 22,
+      "original": "незнакомую",
+      "startSeconds": 10.83,
+      "endSeconds": 11.58,
+      "startFrame": 324,
+      "endFrameExclusive": 348,
+      "status": "uncertain",
+      "autoStartSeconds": 10.86
+    },
+    {
+      "id": 23,
+      "phraseId": 3,
+      "scriptWordId": 23,
+      "original": "дорогу",
+      "startSeconds": 11.58,
+      "endSeconds": 12.09,
+      "startFrame": 347,
+      "endFrameExclusive": 363,
+      "status": "uncertain",
+      "autoStartSeconds": 11.67
+    },
+    {
+      "id": 24,
+      "phraseId": 4,
+      "scriptWordId": 24,
+      "original": "Через",
+      "startSeconds": 12.43,
+      "endSeconds": 12.71,
+      "startFrame": 372,
+      "endFrameExclusive": 382,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 12.43
+    },
+    {
+      "id": 25,
+      "phraseId": 4,
+      "scriptWordId": 25,
+      "original": "несколько",
+      "startSeconds": 12.71,
+      "endSeconds": 13.11,
+      "startFrame": 381,
+      "endFrameExclusive": 394,
+      "status": "uncertain",
+      "autoStartSeconds": 12.7
+    },
+    {
+      "id": 26,
+      "phraseId": 4,
+      "scriptWordId": 26,
+      "original": "километров",
+      "startSeconds": 13.11,
+      "endSeconds": 14.07,
+      "startFrame": 393,
+      "endFrameExclusive": 423,
+      "status": "uncertain",
+      "autoStartSeconds": 13.33
+    },
+    {
+      "id": 27,
+      "phraseId": 4,
+      "scriptWordId": 27,
+      "original": "из",
+      "startSeconds": 14.07,
+      "endSeconds": 14.24,
+      "startFrame": 422,
+      "endFrameExclusive": 428,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 14.15
+    },
+    {
+      "id": 28,
+      "phraseId": 4,
+      "scriptWordId": 28,
+      "original": "тумана",
+      "startSeconds": 14.24,
+      "endSeconds": 14.68,
+      "startFrame": 427,
+      "endFrameExclusive": 441,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 14.24
+    },
+    {
+      "id": 29,
+      "phraseId": 4,
+      "scriptWordId": 29,
+      "original": "показалась",
+      "startSeconds": 14.68,
+      "endSeconds": 15.33,
+      "startFrame": 440,
+      "endFrameExclusive": 460,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 14.67
+    },
+    {
+      "id": 30,
+      "phraseId": 4,
+      "scriptWordId": 30,
+      "original": "деревня",
+      "startSeconds": 15.33,
+      "endSeconds": 16.07,
+      "startFrame": 459,
+      "endFrameExclusive": 483,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 15.32
+    },
+    {
+      "id": 31,
+      "phraseId": 5,
+      "scriptWordId": 31,
+      "original": "Ни",
+      "startSeconds": 16.44,
+      "endSeconds": 16.61,
+      "startFrame": 493,
+      "endFrameExclusive": 499,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 16.44
+    },
+    {
+      "id": 32,
+      "phraseId": 5,
+      "scriptWordId": 32,
+      "original": "машин",
+      "startSeconds": 16.61,
+      "endSeconds": 17.21,
+      "startFrame": 498,
+      "endFrameExclusive": 517,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 16.61
+    },
+    {
+      "id": 33,
+      "phraseId": 6,
+      "scriptWordId": 33,
+      "original": "Ни",
+      "startSeconds": 17.62,
+      "endSeconds": 17.79,
+      "startFrame": 528,
+      "endFrameExclusive": 534,
+      "status": "uncertain",
+      "autoStartSeconds": 17.62
+    },
+    {
+      "id": 34,
+      "phraseId": 6,
+      "scriptWordId": 34,
+      "original": "людей",
+      "startSeconds": 17.79,
+      "endSeconds": 18.32,
+      "startFrame": 533,
+      "endFrameExclusive": 550,
+      "status": "uncertain",
+      "autoStartSeconds": 17.94
+    },
+    {
+      "id": 35,
+      "phraseId": 7,
+      "scriptWordId": 35,
+      "original": "Ни",
+      "startSeconds": 18.75,
+      "endSeconds": 18.95,
+      "startFrame": 562,
+      "endFrameExclusive": 569,
+      "status": "uncertain",
+      "autoStartSeconds": 18.75
+    },
+    {
+      "id": 36,
+      "phraseId": 7,
+      "scriptWordId": 36,
+      "original": "единого",
+      "startSeconds": 18.95,
+      "endSeconds": 19.61,
+      "startFrame": 568,
+      "endFrameExclusive": 589,
+      "status": "uncertain",
+      "autoStartSeconds": 19.08
+    },
+    {
+      "id": 37,
+      "phraseId": 7,
+      "scriptWordId": 37,
+      "original": "звука",
+      "startSeconds": 19.61,
+      "endSeconds": 20.07,
+      "startFrame": 588,
+      "endFrameExclusive": 603,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 19.61
+    },
+    {
+      "id": 38,
+      "phraseId": 8,
+      "scriptWordId": 38,
+      "original": "Только",
+      "startSeconds": 20.57,
+      "endSeconds": 20.85,
+      "startFrame": 617,
+      "endFrameExclusive": 626,
+      "status": "uncertain",
+      "autoStartSeconds": 20.57
+    },
+    {
+      "id": 39,
+      "phraseId": 8,
+      "scriptWordId": 39,
+      "original": "в",
+      "startSeconds": 20.85,
+      "endSeconds": 20.94,
+      "startFrame": 625,
+      "endFrameExclusive": 629,
+      "status": "uncertain",
+      "autoStartSeconds": 20.79
+    },
+    {
+      "id": 40,
+      "phraseId": 8,
+      "scriptWordId": 40,
+      "original": "одном",
+      "startSeconds": 20.94,
+      "endSeconds": 21.32,
+      "startFrame": 628,
+      "endFrameExclusive": 640,
+      "status": "uncertain",
+      "autoStartSeconds": 20.91
+    },
+    {
+      "id": 41,
+      "phraseId": 8,
+      "scriptWordId": 41,
+      "original": "доме",
+      "startSeconds": 21.32,
+      "endSeconds": 21.65,
+      "startFrame": 639,
+      "endFrameExclusive": 650,
+      "status": "uncertain",
+      "autoStartSeconds": 21.41
+    },
+    {
+      "id": 42,
+      "phraseId": 8,
+      "scriptWordId": 42,
+      "original": "горел",
+      "startSeconds": 21.65,
+      "endSeconds": 22.04,
+      "startFrame": 649,
+      "endFrameExclusive": 662,
+      "status": "uncertain",
+      "autoStartSeconds": 21.73
+    },
+    {
+      "id": 43,
+      "phraseId": 8,
+      "scriptWordId": 43,
+      "original": "свет",
+      "startSeconds": 22.04,
+      "endSeconds": 22.52,
+      "startFrame": 661,
+      "endFrameExclusive": 676,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 22.04
+    },
+    {
+      "id": 44,
+      "phraseId": 9,
+      "scriptWordId": 44,
+      "original": "Дверь",
+      "startSeconds": 23,
+      "endSeconds": 23.42,
+      "startFrame": 690,
+      "endFrameExclusive": 703,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 23
+    },
+    {
+      "id": 45,
+      "phraseId": 9,
+      "scriptWordId": 45,
+      "original": "оказалась",
+      "startSeconds": 23.42,
+      "endSeconds": 24.05,
+      "startFrame": 702,
+      "endFrameExclusive": 722,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 23.48
+    },
+    {
+      "id": 46,
+      "phraseId": 9,
+      "scriptWordId": 46,
+      "original": "открыта",
+      "startSeconds": 24.05,
+      "endSeconds": 24.64,
+      "startFrame": 721,
+      "endFrameExclusive": 740,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 24.05
+    },
+    {
+      "id": 47,
+      "phraseId": 10,
+      "scriptWordId": 47,
+      "original": "Внутри",
+      "startSeconds": 25.1,
+      "endSeconds": 25.51,
+      "startFrame": 753,
+      "endFrameExclusive": 766,
+      "status": "uncertain",
+      "autoStartSeconds": 25.09
+    },
+    {
+      "id": 48,
+      "phraseId": 10,
+      "scriptWordId": 48,
+      "original": "было",
+      "startSeconds": 25.51,
+      "endSeconds": 25.79,
+      "startFrame": 765,
+      "endFrameExclusive": 774,
+      "status": "uncertain",
+      "autoStartSeconds": 25.76
+    },
+    {
+      "id": 49,
+      "phraseId": 10,
+      "scriptWordId": 49,
+      "original": "тепло",
+      "startSeconds": 25.79,
+      "endSeconds": 26.32,
+      "startFrame": 773,
+      "endFrameExclusive": 790,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 26.26
+    },
+    {
+      "id": 50,
+      "phraseId": 10,
+      "scriptWordId": 50,
+      "original": "а",
+      "startSeconds": 26.55,
+      "endSeconds": 26.62,
+      "startFrame": 796,
+      "endFrameExclusive": 799,
+      "status": "uncertain",
+      "autoStartSeconds": 26.62
+    },
+    {
+      "id": 51,
+      "phraseId": 10,
+      "scriptWordId": 51,
+      "original": "на",
+      "startSeconds": 26.62,
+      "endSeconds": 26.73,
+      "startFrame": 798,
+      "endFrameExclusive": 802,
+      "status": "uncertain",
+      "autoStartSeconds": 26.63
+    },
+    {
+      "id": 52,
+      "phraseId": 10,
+      "scriptWordId": 52,
+      "original": "столе",
+      "startSeconds": 26.73,
+      "endSeconds": 27.1,
+      "startFrame": 801,
+      "endFrameExclusive": 813,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 26.73
+    },
+    {
+      "id": 53,
+      "phraseId": 10,
+      "scriptWordId": 53,
+      "original": "стояла",
+      "startSeconds": 27.1,
+      "endSeconds": 27.54,
+      "startFrame": 813,
+      "endFrameExclusive": 827,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 27.1
+    },
+    {
+      "id": 54,
+      "phraseId": 10,
+      "scriptWordId": 54,
+      "original": "чашка",
+      "startSeconds": 27.54,
+      "endSeconds": 28.04,
+      "startFrame": 826,
+      "endFrameExclusive": 842,
+      "status": "uncertain",
+      "autoStartSeconds": 27.54
+    },
+    {
+      "id": 55,
+      "phraseId": 10,
+      "scriptWordId": 55,
+      "original": "ещё",
+      "startSeconds": 28.04,
+      "endSeconds": 28.31,
+      "startFrame": 841,
+      "endFrameExclusive": 850,
+      "status": "uncertain",
+      "autoStartSeconds": 28.05
+    },
+    {
+      "id": 56,
+      "phraseId": 10,
+      "scriptWordId": 56,
+      "original": "горячего",
+      "startSeconds": 28.31,
+      "endSeconds": 28.95,
+      "startFrame": 849,
+      "endFrameExclusive": 869,
+      "status": "uncertain",
+      "autoStartSeconds": 28.29
+    },
+    {
+      "id": 57,
+      "phraseId": 10,
+      "scriptWordId": 57,
+      "original": "чая",
+      "startSeconds": 28.95,
+      "endSeconds": 29.34,
+      "startFrame": 868,
+      "endFrameExclusive": 881,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 28.99
+    },
+    {
+      "id": 58,
+      "phraseId": 11,
+      "scriptWordId": 58,
+      "original": "На",
+      "startSeconds": 29.8,
+      "endSeconds": 29.96,
+      "startFrame": 894,
+      "endFrameExclusive": 899,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 29.8
+    },
+    {
+      "id": 59,
+      "phraseId": 11,
+      "scriptWordId": 59,
+      "original": "стене",
+      "startSeconds": 29.96,
+      "endSeconds": 30.34,
+      "startFrame": 898,
+      "endFrameExclusive": 911,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 29.96
+    },
+    {
+      "id": 60,
+      "phraseId": 11,
+      "scriptWordId": 60,
+      "original": "висела",
+      "startSeconds": 30.34,
+      "endSeconds": 30.82,
+      "startFrame": 910,
+      "endFrameExclusive": 925,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 30.3
+    },
+    {
+      "id": 61,
+      "phraseId": 11,
+      "scriptWordId": 61,
+      "original": "старая",
+      "startSeconds": 30.82,
+      "endSeconds": 31.3,
+      "startFrame": 924,
+      "endFrameExclusive": 939,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 30.82
+    },
+    {
+      "id": 62,
+      "phraseId": 11,
+      "scriptWordId": 62,
+      "original": "фотография",
+      "startSeconds": 31.3,
+      "endSeconds": 32,
+      "startFrame": 939,
+      "endFrameExclusive": 960,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 31.3
+    },
+    {
+      "id": 63,
+      "phraseId": 12,
+      "scriptWordId": 63,
+      "original": "Десятки",
+      "startSeconds": 32.59,
+      "endSeconds": 33.26,
+      "startFrame": 977,
+      "endFrameExclusive": 998,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 32.59
+    },
+    {
+      "id": 64,
+      "phraseId": 12,
+      "scriptWordId": 64,
+      "original": "людей",
+      "startSeconds": 33.26,
+      "endSeconds": 33.69,
+      "startFrame": 997,
+      "endFrameExclusive": 1011,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 33.22
+    },
+    {
+      "id": 65,
+      "phraseId": 12,
+      "scriptWordId": 65,
+      "original": "стояли",
+      "startSeconds": 33.69,
+      "endSeconds": 34.21,
+      "startFrame": 1010,
+      "endFrameExclusive": 1027,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 33.7
+    },
+    {
+      "id": 66,
+      "phraseId": 12,
+      "scriptWordId": 66,
+      "original": "перед",
+      "startSeconds": 34.21,
+      "endSeconds": 34.52,
+      "startFrame": 1026,
+      "endFrameExclusive": 1036,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 34.2
+    },
+    {
+      "id": 67,
+      "phraseId": 12,
+      "scriptWordId": 67,
+      "original": "тем",
+      "startSeconds": 34.52,
+      "endSeconds": 34.77,
+      "startFrame": 1035,
+      "endFrameExclusive": 1044,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 34.52
+    },
+    {
+      "id": 68,
+      "phraseId": 12,
+      "scriptWordId": 68,
+      "original": "самым",
+      "startSeconds": 34.77,
+      "endSeconds": 35.2,
+      "startFrame": 1043,
+      "endFrameExclusive": 1056,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 34.77
+    },
+    {
+      "id": 69,
+      "phraseId": 12,
+      "scriptWordId": 69,
+      "original": "домом",
+      "startSeconds": 35.2,
+      "endSeconds": 35.62,
+      "startFrame": 1056,
+      "endFrameExclusive": 1069,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 35.27
+    },
+    {
+      "id": 70,
+      "phraseId": 13,
+      "scriptWordId": 70,
+      "original": "Среди",
+      "startSeconds": 36.1,
+      "endSeconds": 36.46,
+      "startFrame": 1083,
+      "endFrameExclusive": 1094,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 36.1
+    },
+    {
+      "id": 71,
+      "phraseId": 13,
+      "scriptWordId": 71,
+      "original": "них",
+      "startSeconds": 36.46,
+      "endSeconds": 36.82,
+      "startFrame": 1093,
+      "endFrameExclusive": 1105,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 36.47
+    },
+    {
+      "id": 72,
+      "phraseId": 13,
+      "scriptWordId": 72,
+      "original": "был",
+      "startSeconds": 37.05,
+      "endSeconds": 37.34,
+      "startFrame": 1111,
+      "endFrameExclusive": 1121,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 36.84
+    },
+    {
+      "id": 73,
+      "phraseId": 13,
+      "scriptWordId": 73,
+      "original": "он",
+      "startSeconds": 37.47,
+      "endSeconds": 37.74,
+      "startFrame": 1124,
+      "endFrameExclusive": 1133,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 37.47
+    },
+    {
+      "id": 74,
+      "phraseId": 14,
+      "scriptWordId": 74,
+      "original": "Та",
+      "startSeconds": 38.25,
+      "endSeconds": 38.4,
+      "startFrame": 1147,
+      "endFrameExclusive": 1152,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 38.25
+    },
+    {
+      "id": 75,
+      "phraseId": 14,
+      "scriptWordId": 75,
+      "original": "же",
+      "startSeconds": 38.4,
+      "endSeconds": 38.55,
+      "startFrame": 1152,
+      "endFrameExclusive": 1157,
+      "status": "uncertain",
+      "autoStartSeconds": 38.4
+    },
+    {
+      "id": 76,
+      "phraseId": 14,
+      "scriptWordId": 76,
+      "original": "одежда",
+      "startSeconds": 38.55,
+      "endSeconds": 39.07,
+      "startFrame": 1156,
+      "endFrameExclusive": 1173,
+      "status": "uncertain",
+      "autoStartSeconds": 38.59
+    },
+    {
+      "id": 77,
+      "phraseId": 15,
+      "scriptWordId": 77,
+      "original": "То",
+      "startSeconds": 39.49,
+      "endSeconds": 39.64,
+      "startFrame": 1184,
+      "endFrameExclusive": 1190,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 39.49
+    },
+    {
+      "id": 78,
+      "phraseId": 15,
+      "scriptWordId": 78,
+      "original": "же",
+      "startSeconds": 39.64,
+      "endSeconds": 39.78,
+      "startFrame": 1189,
+      "endFrameExclusive": 1194,
+      "status": "uncertain",
+      "autoStartSeconds": 39.65
+    },
+    {
+      "id": 79,
+      "phraseId": 15,
+      "scriptWordId": 79,
+      "original": "лицо",
+      "startSeconds": 39.78,
+      "endSeconds": 40.28,
+      "startFrame": 1193,
+      "endFrameExclusive": 1209,
+      "status": "uncertain",
+      "autoStartSeconds": 39.72
+    },
+    {
+      "id": 80,
+      "phraseId": 16,
+      "scriptWordId": 80,
+      "original": "На",
+      "startSeconds": 40.7,
+      "endSeconds": 40.84,
+      "startFrame": 1221,
+      "endFrameExclusive": 1226,
+      "status": "uncertain",
+      "autoStartSeconds": 40.7
+    },
+    {
+      "id": 81,
+      "phraseId": 16,
+      "scriptWordId": 81,
+      "original": "обороте",
+      "startSeconds": 40.84,
+      "endSeconds": 41.34,
+      "startFrame": 1225,
+      "endFrameExclusive": 1241,
+      "status": "uncertain",
+      "autoStartSeconds": 40.91
+    },
+    {
+      "id": 82,
+      "phraseId": 16,
+      "scriptWordId": 82,
+      "original": "стояла",
+      "startSeconds": 41.34,
+      "endSeconds": 41.83,
+      "startFrame": 1240,
+      "endFrameExclusive": 1255,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 41.35
+    },
+    {
+      "id": 83,
+      "phraseId": 16,
+      "scriptWordId": 83,
+      "original": "дата",
+      "startSeconds": 41.83,
+      "endSeconds": 42.29,
+      "startFrame": 1254,
+      "endFrameExclusive": 1269,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 42.08
+    },
+    {
+      "id": 84,
+      "phraseId": 17,
+      "scriptWordId": 84,
+      "original": "1976",
+      "spoken": "nineteen",
+      "language": "en",
+      "startSeconds": 42.74,
+      "endSeconds": 43.38,
+      "startFrame": 1282,
+      "endFrameExclusive": 1302,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 42.74
+    },
+    {
+      "id": 85,
+      "phraseId": 17,
+      "scriptWordId": 84,
+      "original": "1976",
+      "spoken": "seventy",
+      "language": "en",
+      "startSeconds": 43.38,
+      "endSeconds": 43.87,
+      "startFrame": 1301,
+      "endFrameExclusive": 1317,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 43.39
+    },
+    {
+      "id": 86,
+      "phraseId": 17,
+      "scriptWordId": 84,
+      "original": "1976",
+      "spoken": "six",
+      "language": "en",
+      "startSeconds": 43.87,
+      "endSeconds": 44.41,
+      "startFrame": 1316,
+      "endFrameExclusive": 1333,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 43.87
+    },
+    {
+      "id": 87,
+      "phraseId": 17,
+      "scriptWordId": 85,
+      "original": "год",
+      "startSeconds": 44.67,
+      "endSeconds": 45.04,
+      "startFrame": 1340,
+      "endFrameExclusive": 1352,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 44.44
+    },
+    {
+      "id": 88,
+      "phraseId": 18,
+      "scriptWordId": 86,
+      "original": "Внезапно",
+      "startSeconds": 45.61,
+      "endSeconds": 46.3,
+      "startFrame": 1368,
+      "endFrameExclusive": 1389,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 45.61
+    },
+    {
+      "id": 89,
+      "phraseId": 18,
+      "scriptWordId": 87,
+      "original": "за",
+      "startSeconds": 46.3,
+      "endSeconds": 46.4,
+      "startFrame": 1389,
+      "endFrameExclusive": 1392,
+      "status": "uncertain",
+      "autoStartSeconds": 46.3
+    },
+    {
+      "id": 90,
+      "phraseId": 18,
+      "scriptWordId": 88,
+      "original": "его",
+      "startSeconds": 46.4,
+      "endSeconds": 46.61,
+      "startFrame": 1392,
+      "endFrameExclusive": 1399,
+      "status": "uncertain",
+      "autoStartSeconds": 46.44
+    },
+    {
+      "id": 91,
+      "phraseId": 18,
+      "scriptWordId": 89,
+      "original": "спиной",
+      "startSeconds": 46.61,
+      "endSeconds": 47.03,
+      "startFrame": 1398,
+      "endFrameExclusive": 1411,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 46.61
+    },
+    {
+      "id": 92,
+      "phraseId": 18,
+      "scriptWordId": 90,
+      "original": "скрипнули",
+      "startSeconds": 47.03,
+      "endSeconds": 47.63,
+      "startFrame": 1410,
+      "endFrameExclusive": 1429,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 47.03
+    },
+    {
+      "id": 93,
+      "phraseId": 18,
+      "scriptWordId": 91,
+      "original": "половицы",
+      "startSeconds": 47.63,
+      "endSeconds": 48.21,
+      "startFrame": 1428,
+      "endFrameExclusive": 1447,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 47.63
+    },
+    {
+      "id": 94,
+      "phraseId": 19,
+      "scriptWordId": 92,
+      "original": "Ты",
+      "startSeconds": 48.75,
+      "endSeconds": 48.94,
+      "startFrame": 1462,
+      "endFrameExclusive": 1469,
+      "status": "uncertain",
+      "autoStartSeconds": 48.75
+    },
+    {
+      "id": 95,
+      "phraseId": 19,
+      "scriptWordId": 93,
+      "original": "опять",
+      "startSeconds": 48.94,
+      "endSeconds": 49.29,
+      "startFrame": 1468,
+      "endFrameExclusive": 1479,
+      "status": "uncertain",
+      "autoStartSeconds": 48.88
+    },
+    {
+      "id": 96,
+      "phraseId": 19,
+      "scriptWordId": 94,
+      "original": "опоздал",
+      "startSeconds": 49.29,
+      "endSeconds": 49.9,
+      "startFrame": 1478,
+      "endFrameExclusive": 1497,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 49.29
+    },
+    {
+      "id": 97,
+      "phraseId": 20,
+      "scriptWordId": 95,
+      "original": "Он",
+      "startSeconds": 50.49,
+      "endSeconds": 50.67,
+      "startFrame": 1514,
+      "endFrameExclusive": 1521,
+      "status": "uncertain",
+      "autoStartSeconds": 50.49
+    },
+    {
+      "id": 98,
+      "phraseId": 20,
+      "scriptWordId": 96,
+      "original": "обернулся",
+      "startSeconds": 50.67,
+      "endSeconds": 51.34,
+      "startFrame": 1520,
+      "endFrameExclusive": 1541,
+      "status": "uncertain",
+      "autoStartSeconds": 50.7
+    },
+    {
+      "id": 99,
+      "phraseId": 21,
+      "scriptWordId": 97,
+      "original": "Свет",
+      "startSeconds": 51.86,
+      "endSeconds": 52.3,
+      "startFrame": 1555,
+      "endFrameExclusive": 1569,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 51.86
+    },
+    {
+      "id": 100,
+      "phraseId": 21,
+      "scriptWordId": 98,
+      "original": "погас",
+      "startSeconds": 52.3,
+      "endSeconds": 52.84,
+      "startFrame": 1569,
+      "endFrameExclusive": 1586,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 52.26
+    },
+    {
+      "id": 101,
+      "phraseId": 22,
+      "scriptWordId": 99,
+      "original": "На",
+      "startSeconds": 53.42,
+      "endSeconds": 53.56,
+      "startFrame": 1602,
+      "endFrameExclusive": 1607,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 53.42
+    },
+    {
+      "id": 102,
+      "phraseId": 22,
+      "scriptWordId": 100,
+      "original": "следующее",
+      "startSeconds": 53.56,
+      "endSeconds": 54.23,
+      "startFrame": 1606,
+      "endFrameExclusive": 1627,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 53.56
+    },
+    {
+      "id": 103,
+      "phraseId": 22,
+      "scriptWordId": 101,
+      "original": "утро",
+      "startSeconds": 54.23,
+      "endSeconds": 54.66,
+      "startFrame": 1626,
+      "endFrameExclusive": 1640,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 54.15
+    },
+    {
+      "id": 104,
+      "phraseId": 22,
+      "scriptWordId": 102,
+      "original": "полиция",
+      "startSeconds": 54.76,
+      "endSeconds": 55.29,
+      "startFrame": 1642,
+      "endFrameExclusive": 1659,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 54.65
+    },
+    {
+      "id": 105,
+      "phraseId": 22,
+      "scriptWordId": 103,
+      "original": "обнаружила",
+      "startSeconds": 55.29,
+      "endSeconds": 55.99,
+      "startFrame": 1658,
+      "endFrameExclusive": 1680,
+      "status": "uncertain",
+      "autoStartSeconds": 55.38
+    },
+    {
+      "id": 106,
+      "phraseId": 22,
+      "scriptWordId": 104,
+      "original": "его",
+      "startSeconds": 55.99,
+      "endSeconds": 56.16,
+      "startFrame": 1679,
+      "endFrameExclusive": 1685,
+      "status": "uncertain",
+      "autoStartSeconds": 56.04
+    },
+    {
+      "id": 107,
+      "phraseId": 22,
+      "scriptWordId": 105,
+      "original": "машину",
+      "startSeconds": 56.16,
+      "endSeconds": 56.64,
+      "startFrame": 1684,
+      "endFrameExclusive": 1700,
+      "status": "uncertain",
+      "autoStartSeconds": 56.17
+    },
+    {
+      "id": 108,
+      "phraseId": 22,
+      "scriptWordId": 106,
+      "original": "посреди",
+      "startSeconds": 56.64,
+      "endSeconds": 57.22,
+      "startFrame": 1699,
+      "endFrameExclusive": 1717,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 56.7
+    },
+    {
+      "id": 109,
+      "phraseId": 22,
+      "scriptWordId": 107,
+      "original": "пустого",
+      "startSeconds": 57.22,
+      "endSeconds": 57.79,
+      "startFrame": 1716,
+      "endFrameExclusive": 1734,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 57.2
+    },
+    {
+      "id": 110,
+      "phraseId": 22,
+      "scriptWordId": 108,
+      "original": "поля",
+      "startSeconds": 57.79,
+      "endSeconds": 58.16,
+      "startFrame": 1733,
+      "endFrameExclusive": 1745,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 57.75
+    },
+    {
+      "id": 111,
+      "phraseId": 23,
+      "scriptWordId": 109,
+      "original": "Деревни",
+      "startSeconds": 58.62,
+      "endSeconds": 59.15,
+      "startFrame": 1758,
+      "endFrameExclusive": 1775,
+      "status": "uncertain",
+      "autoStartSeconds": 58.62
+    },
+    {
+      "id": 112,
+      "phraseId": 23,
+      "scriptWordId": 110,
+      "original": "на",
+      "startSeconds": 59.15,
+      "endSeconds": 59.29,
+      "startFrame": 1774,
+      "endFrameExclusive": 1779,
+      "status": "uncertain",
+      "autoStartSeconds": 59.17
+    },
+    {
+      "id": 113,
+      "phraseId": 23,
+      "scriptWordId": 111,
+      "original": "этом",
+      "startSeconds": 59.29,
+      "endSeconds": 59.5,
+      "startFrame": 1778,
+      "endFrameExclusive": 1785,
+      "status": "uncertain",
+      "autoStartSeconds": 59.33
+    },
+    {
+      "id": 114,
+      "phraseId": 23,
+      "scriptWordId": 112,
+      "original": "месте",
+      "startSeconds": 59.5,
+      "endSeconds": 60.01,
+      "startFrame": 1785,
+      "endFrameExclusive": 1801,
+      "status": "uncertain",
+      "autoStartSeconds": 59.57
+    },
+    {
+      "id": 115,
+      "phraseId": 23,
+      "scriptWordId": 113,
+      "original": "не",
+      "startSeconds": 60.2,
+      "endSeconds": 60.34,
+      "startFrame": 1806,
+      "endFrameExclusive": 1811,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 59.99
+    },
+    {
+      "id": 116,
+      "phraseId": 23,
+      "scriptWordId": 114,
+      "original": "существовало",
+      "startSeconds": 60.34,
+      "endSeconds": 61.18,
+      "startFrame": 1810,
+      "endFrameExclusive": 1836,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 60.34
+    },
+    {
+      "id": 117,
+      "phraseId": 23,
+      "scriptWordId": 115,
+      "original": "уже",
+      "startSeconds": 61.18,
+      "endSeconds": 61.51,
+      "startFrame": 1835,
+      "endFrameExclusive": 1846,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 61.37
+    },
+    {
+      "id": 118,
+      "phraseId": 23,
+      "scriptWordId": 116,
+      "original": "пятьдесят",
+      "startSeconds": 61.51,
+      "endSeconds": 62.15,
+      "startFrame": 1845,
+      "endFrameExclusive": 1865,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 61.46
+    },
+    {
+      "id": 119,
+      "phraseId": 23,
+      "scriptWordId": 117,
+      "original": "лет",
+      "startSeconds": 62.15,
+      "endSeconds": 62.52,
+      "startFrame": 1864,
+      "endFrameExclusive": 1876,
+      "status": "reviewedEstimate",
+      "autoStartSeconds": 62.19
+    }
+  ],
+  "phrases": [
+    {
+      "id": 1,
+      "sentenceId": 1,
+      "text": "На фотографии, сделанной пятьдесят лет назад, он увидел самого себя.",
+      "wordIds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "startSeconds": 0.05,
+      "endSeconds": 4.78,
+      "startFrame": 1,
+      "endFrameExclusive": 144
+    },
+    {
+      "id": 2,
+      "sentenceId": 2,
+      "text": "Всё началось с обычной ошибки навигатора.",
+      "wordIds": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "startSeconds": 5.42,
+      "endSeconds": 8.27,
+      "startFrame": 162,
+      "endFrameExclusive": 249
+    },
+    {
+      "id": 3,
+      "sentenceId": 3,
+      "text": "Возвращаясь домой, он свернул на незнакомую дорогу.",
+      "wordIds": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "startSeconds": 8.69,
+      "endSeconds": 12.09,
+      "startFrame": 260,
+      "endFrameExclusive": 363
+    },
+    {
+      "id": 4,
+      "sentenceId": 4,
+      "text": "Через несколько километров из тумана показалась деревня.",
+      "wordIds": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30
+      ],
+      "startSeconds": 12.43,
+      "endSeconds": 16.07,
+      "startFrame": 372,
+      "endFrameExclusive": 483
+    },
+    {
+      "id": 5,
+      "sentenceId": 5,
+      "text": "Ни машин.",
+      "wordIds": [
+        31,
+        32
+      ],
+      "startSeconds": 16.44,
+      "endSeconds": 17.21,
+      "startFrame": 493,
+      "endFrameExclusive": 517
+    },
+    {
+      "id": 6,
+      "sentenceId": 6,
+      "text": "Ни людей.",
+      "wordIds": [
+        33,
+        34
+      ],
+      "startSeconds": 17.62,
+      "endSeconds": 18.32,
+      "startFrame": 528,
+      "endFrameExclusive": 550
+    },
+    {
+      "id": 7,
+      "sentenceId": 7,
+      "text": "Ни единого звука.",
+      "wordIds": [
+        35,
+        36,
+        37
+      ],
+      "startSeconds": 18.75,
+      "endSeconds": 20.07,
+      "startFrame": 562,
+      "endFrameExclusive": 603
+    },
+    {
+      "id": 8,
+      "sentenceId": 8,
+      "text": "Только в одном доме горел свет.",
+      "wordIds": [
+        38,
+        39,
+        40,
+        41,
+        42,
+        43
+      ],
+      "startSeconds": 20.57,
+      "endSeconds": 22.52,
+      "startFrame": 617,
+      "endFrameExclusive": 676
+    },
+    {
+      "id": 9,
+      "sentenceId": 9,
+      "text": "Дверь оказалась открыта.",
+      "wordIds": [
+        44,
+        45,
+        46
+      ],
+      "startSeconds": 23,
+      "endSeconds": 24.64,
+      "startFrame": 690,
+      "endFrameExclusive": 740
+    },
+    {
+      "id": 10,
+      "sentenceId": 10,
+      "text": "Внутри было тепло, а на столе стояла чашка ещё горячего чая.",
+      "wordIds": [
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+      ],
+      "startSeconds": 25.1,
+      "endSeconds": 29.34,
+      "startFrame": 753,
+      "endFrameExclusive": 881
+    },
+    {
+      "id": 11,
+      "sentenceId": 11,
+      "text": "На стене висела старая фотография.",
+      "wordIds": [
+        58,
+        59,
+        60,
+        61,
+        62
+      ],
+      "startSeconds": 29.8,
+      "endSeconds": 32,
+      "startFrame": 894,
+      "endFrameExclusive": 960
+    },
+    {
+      "id": 12,
+      "sentenceId": 12,
+      "text": "Десятки людей стояли перед тем самым домом.",
+      "wordIds": [
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69
+      ],
+      "startSeconds": 32.59,
+      "endSeconds": 35.62,
+      "startFrame": 977,
+      "endFrameExclusive": 1069
+    },
+    {
+      "id": 13,
+      "sentenceId": 13,
+      "text": "Среди них был он.",
+      "wordIds": [
+        70,
+        71,
+        72,
+        73
+      ],
+      "startSeconds": 36.1,
+      "endSeconds": 37.74,
+      "startFrame": 1083,
+      "endFrameExclusive": 1133
+    },
+    {
+      "id": 14,
+      "sentenceId": 14,
+      "text": "Та же одежда.",
+      "wordIds": [
+        74,
+        75,
+        76
+      ],
+      "startSeconds": 38.25,
+      "endSeconds": 39.07,
+      "startFrame": 1147,
+      "endFrameExclusive": 1173
+    },
+    {
+      "id": 15,
+      "sentenceId": 15,
+      "text": "То же лицо.",
+      "wordIds": [
+        77,
+        78,
+        79
+      ],
+      "startSeconds": 39.49,
+      "endSeconds": 40.28,
+      "startFrame": 1184,
+      "endFrameExclusive": 1209
+    },
+    {
+      "id": 16,
+      "sentenceId": 16,
+      "text": "На обороте стояла дата:",
+      "wordIds": [
+        80,
+        81,
+        82,
+        83
+      ],
+      "startSeconds": 40.7,
+      "endSeconds": 42.29,
+      "startFrame": 1221,
+      "endFrameExclusive": 1269
+    },
+    {
+      "id": 17,
+      "sentenceId": 16,
+      "text": "1976 год.",
+      "wordIds": [
+        84,
+        85,
+        86,
+        87
+      ],
+      "startSeconds": 42.74,
+      "endSeconds": 45.04,
+      "startFrame": 1282,
+      "endFrameExclusive": 1352
+    },
+    {
+      "id": 18,
+      "sentenceId": 17,
+      "text": "Внезапно за его спиной скрипнули половицы.",
+      "wordIds": [
+        88,
+        89,
+        90,
+        91,
+        92,
+        93
+      ],
+      "startSeconds": 45.61,
+      "endSeconds": 48.21,
+      "startFrame": 1368,
+      "endFrameExclusive": 1447
+    },
+    {
+      "id": 19,
+      "sentenceId": 18,
+      "text": "— Ты опять опоздал.",
+      "wordIds": [
+        94,
+        95,
+        96
+      ],
+      "startSeconds": 48.75,
+      "endSeconds": 49.9,
+      "startFrame": 1462,
+      "endFrameExclusive": 1497
+    },
+    {
+      "id": 20,
+      "sentenceId": 19,
+      "text": "Он обернулся.",
+      "wordIds": [
+        97,
+        98
+      ],
+      "startSeconds": 50.49,
+      "endSeconds": 51.34,
+      "startFrame": 1514,
+      "endFrameExclusive": 1541
+    },
+    {
+      "id": 21,
+      "sentenceId": 20,
+      "text": "Свет погас.",
+      "wordIds": [
+        99,
+        100
+      ],
+      "startSeconds": 51.86,
+      "endSeconds": 52.84,
+      "startFrame": 1555,
+      "endFrameExclusive": 1586
+    },
+    {
+      "id": 22,
+      "sentenceId": 21,
+      "text": "На следующее утро полиция обнаружила его машину посреди пустого поля.",
+      "wordIds": [
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110
+      ],
+      "startSeconds": 53.42,
+      "endSeconds": 58.16,
+      "startFrame": 1602,
+      "endFrameExclusive": 1745
+    },
+    {
+      "id": 23,
+      "sentenceId": 22,
+      "text": "Деревни на этом месте не существовало уже пятьдесят лет.",
+      "wordIds": [
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119
+      ],
+      "startSeconds": 58.62,
+      "endSeconds": 62.52,
+      "startFrame": 1758,
+      "endFrameExclusive": 1876
+    }
+  ],
+  "pauses": [
+    {
+      "startSeconds": 0,
+      "endSeconds": 0.05,
+      "startFrame": 0,
+      "endFrameExclusive": 2
+    },
+    {
+      "startSeconds": 2.92,
+      "endSeconds": 3.23,
+      "startFrame": 87,
+      "endFrameExclusive": 97
+    },
+    {
+      "startSeconds": 4.78,
+      "endSeconds": 5.42,
+      "startFrame": 143,
+      "endFrameExclusive": 163
+    },
+    {
+      "startSeconds": 8.27,
+      "endSeconds": 8.69,
+      "startFrame": 248,
+      "endFrameExclusive": 261
+    },
+    {
+      "startSeconds": 9.85,
+      "endSeconds": 10.06,
+      "startFrame": 295,
+      "endFrameExclusive": 302
+    },
+    {
+      "startSeconds": 12.09,
+      "endSeconds": 12.43,
+      "startFrame": 362,
+      "endFrameExclusive": 373
+    },
+    {
+      "startSeconds": 16.07,
+      "endSeconds": 16.44,
+      "startFrame": 482,
+      "endFrameExclusive": 494
+    },
+    {
+      "startSeconds": 17.21,
+      "endSeconds": 17.62,
+      "startFrame": 516,
+      "endFrameExclusive": 529
+    },
+    {
+      "startSeconds": 18.32,
+      "endSeconds": 18.75,
+      "startFrame": 549,
+      "endFrameExclusive": 563
+    },
+    {
+      "startSeconds": 20.07,
+      "endSeconds": 20.57,
+      "startFrame": 602,
+      "endFrameExclusive": 618
+    },
+    {
+      "startSeconds": 22.52,
+      "endSeconds": 23,
+      "startFrame": 675,
+      "endFrameExclusive": 690
+    },
+    {
+      "startSeconds": 24.64,
+      "endSeconds": 25.1,
+      "startFrame": 739,
+      "endFrameExclusive": 753
+    },
+    {
+      "startSeconds": 26.32,
+      "endSeconds": 26.55,
+      "startFrame": 789,
+      "endFrameExclusive": 797
+    },
+    {
+      "startSeconds": 29.34,
+      "endSeconds": 29.8,
+      "startFrame": 880,
+      "endFrameExclusive": 894
+    },
+    {
+      "startSeconds": 32,
+      "endSeconds": 32.59,
+      "startFrame": 960,
+      "endFrameExclusive": 978
+    },
+    {
+      "startSeconds": 35.62,
+      "endSeconds": 36.1,
+      "startFrame": 1068,
+      "endFrameExclusive": 1083
+    },
+    {
+      "startSeconds": 36.82,
+      "endSeconds": 37.05,
+      "startFrame": 1104,
+      "endFrameExclusive": 1112
+    },
+    {
+      "startSeconds": 37.74,
+      "endSeconds": 38.25,
+      "startFrame": 1132,
+      "endFrameExclusive": 1148
+    },
+    {
+      "startSeconds": 39.07,
+      "endSeconds": 39.49,
+      "startFrame": 1172,
+      "endFrameExclusive": 1185
+    },
+    {
+      "startSeconds": 40.28,
+      "endSeconds": 40.7,
+      "startFrame": 1208,
+      "endFrameExclusive": 1221
+    },
+    {
+      "startSeconds": 42.29,
+      "endSeconds": 42.74,
+      "startFrame": 1268,
+      "endFrameExclusive": 1283
+    },
+    {
+      "startSeconds": 44.41,
+      "endSeconds": 44.67,
+      "startFrame": 1332,
+      "endFrameExclusive": 1341
+    },
+    {
+      "startSeconds": 45.04,
+      "endSeconds": 45.61,
+      "startFrame": 1351,
+      "endFrameExclusive": 1369
+    },
+    {
+      "startSeconds": 48.21,
+      "endSeconds": 48.75,
+      "startFrame": 1446,
+      "endFrameExclusive": 1463
+    },
+    {
+      "startSeconds": 49.9,
+      "endSeconds": 50.49,
+      "startFrame": 1497,
+      "endFrameExclusive": 1515
+    },
+    {
+      "startSeconds": 51.34,
+      "endSeconds": 51.86,
+      "startFrame": 1540,
+      "endFrameExclusive": 1556
+    },
+    {
+      "startSeconds": 52.84,
+      "endSeconds": 53.42,
+      "startFrame": 1585,
+      "endFrameExclusive": 1603
+    },
+    {
+      "startSeconds": 58.16,
+      "endSeconds": 58.62,
+      "startFrame": 1744,
+      "endFrameExclusive": 1759
+    },
+    {
+      "startSeconds": 60.01,
+      "endSeconds": 60.2,
+      "startFrame": 1800,
+      "endFrameExclusive": 1806
+    },
+    {
+      "startSeconds": 62.52,
+      "endSeconds": 62.667755102040815,
+      "startFrame": 1875,
+      "endFrameExclusive": 1881
+    }
+  ]
+}

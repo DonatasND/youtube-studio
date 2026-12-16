@@ -1,0 +1,53 @@
+{
+  "id": "TheMissingVillage",
+  "title": "Деревня, которой нет",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "audio": "Audio/Narration.mp3",
+  "audioDurationSeconds": 62.667755102040815,
+  "durationInFrames": 1881,
+  "durationSeconds": 62.7,
+  "scenes": [
+    {
+      "id": "Photograph",
+      "durationInFrames": 155
+    },
+    {
+      "id": "WrongTurn",
+      "durationInFrames": 213
+    },
+    {
+      "id": "Village",
+      "durationInFrames": 241
+    },
+    {
+      "id": "Window",
+      "durationInFrames": 74
+    },
+    {
+      "id": "Inside",
+      "durationInFrames": 204
+    },
+    {
+      "id": "Discovery",
+      "durationInFrames": 189
+    },
+    {
+      "id": "DateReveal",
+      "durationInFrames": 284
+    },
+    {
+      "id": "Stranger",
+      "durationInFrames": 146
+    },
+    {
+      "id": "Blackout",
+      "durationInFrames": 87
+    },
+    {
+      "id": "Field",
+      "durationInFrames": 288
+    }
+  ]
+}

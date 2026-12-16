@@ -1,4 +1,15 @@
-import {Composition, registerRoot, Series} from 'remotion';
+import {Composition, Html5Audio, registerRoot, Series} from 'remotion';
+import pilot from '../../Projects/002 - The Missing Village/Project.json';
+import {Photograph} from '../../Projects/002 - The Missing Village/Scenes/001 - Photograph';
+import {WrongTurn} from '../../Projects/002 - The Missing Village/Scenes/002 - WrongTurn';
+import {Village} from '../../Projects/002 - The Missing Village/Scenes/003 - Village';
+import {Window} from '../../Projects/002 - The Missing Village/Scenes/004 - Window';
+import {Inside} from '../../Projects/002 - The Missing Village/Scenes/005 - Inside';
+import {Discovery} from '../../Projects/002 - The Missing Village/Scenes/006 - Discovery';
+import {DateReveal} from '../../Projects/002 - The Missing Village/Scenes/007 - DateReveal';
+import {Stranger} from '../../Projects/002 - The Missing Village/Scenes/008 - Stranger';
+import {Blackout} from '../../Projects/002 - The Missing Village/Scenes/009 - Blackout';
+import {Field} from '../../Projects/002 - The Missing Village/Scenes/010 - Field';
 import project from '../../Projects/000 - Technical Test/Project.json';
 import {Motion} from '../../Projects/000 - Technical Test/Scenes/001 - Motion';
 import design from '../../Projects/001 - Motion Design Test/Project.json';
@@ -33,8 +44,24 @@ const MotionDesignTest = () => (
   </Series>
 );
 
+const pilotScenes: Record<string, typeof Motion> = {Photograph, WrongTurn, Village, Window, Inside, Discovery, DateReveal, Stranger, Blackout, Field};
+const narration = require('../../Projects/002 - The Missing Village/Audio/Narration.mp3');
+const TheMissingVillage = () => (
+  <>
+    <Html5Audio src={narration} />
+    <Series>
+      {pilot.scenes.map(({id, durationInFrames}) => {
+        const Scene = pilotScenes[id];
+        return <Series.Sequence key={id} durationInFrames={durationInFrames}><Scene /></Series.Sequence>;
+      })}
+    </Series>
+  </>
+);
+
 const Root = () => (
   <>
+  <Composition id={pilot.id} component={TheMissingVillage} width={pilot.width}
+    height={pilot.height} fps={pilot.fps} durationInFrames={pilot.durationInFrames} />
   <Composition
     id={project.id}
     component={TechnicalTest}
