@@ -1,3 +1,5 @@
+import diagnostic from '../../Projects/003 - Character Foundation Test/Project.json';
+import {Diagnostics} from '../../Projects/003 - Character Foundation Test/Scenes/Diagnostics';
 import {Composition, Html5Audio, registerRoot, Series} from 'remotion';
 import pilot from '../../Projects/002 - The Missing Village/Project.json';
 import {Photograph} from '../../Projects/002 - The Missing Village/Scenes/001 - Photograph';
@@ -78,6 +80,8 @@ const Root = () => (
     fps={design.fps}
     durationInFrames={design.scenes.reduce((sum, scene) => sum + scene.durationInFrames, 0)}
   />
+  <Composition id={diagnostic.id} component={Diagnostics} width={diagnostic.width}
+    height={diagnostic.height} fps={diagnostic.fps} durationInFrames={diagnostic.scenes[0].durationInFrames} />
   </>
 );
 
