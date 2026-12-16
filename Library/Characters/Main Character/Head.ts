@@ -23,7 +23,7 @@ const moods = {
   Happiness: [5, 6, 3, .81, 24, 19, 99],
   Concern:   [4, 4, -10, .96, -13, 3, 73],
   Fear:      [24, 21, -11, 1.35, -14, 33, 72],
-  Surprise:  [32, 32, -2, 1.47, 0, 58, 38],
+  Surprise:  [19, 16, -3, 1.19, -2, 21, 61],
 };
 export type Expression = keyof typeof moods;
 export type Face = {

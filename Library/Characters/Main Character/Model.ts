@@ -54,11 +54,35 @@ function quarter(g: Context, sheet: Artwork, master: Artwork, state: Extract<Sta
       g.restore();
     });
     joint(g,531,249,clamp(state.shoulder ?? 0,-36,12),()=>{
-      joint(g,506,378,-clamp(state.elbow ?? 0,0,114),()=>{
-        paint('M478 403 Q475 355 507 354 Q536 357 531 409 L527 422 L481 421Z','#ef974c',2);
-        masked(g,'M478 399 Q503 383 531 401 Q534 416 527 464 L529 503 Q550 523 553 530 Q566 574 554 571 Q550 570 541 546 L542 570 Q559 593 552 597 Q550 598 547 596 Q547 603 537 598 L521 591 L501 576 L490 491 L475 444Z',sprite);
+      const bend = clamp(state.elbow ?? 0,0,114);
+      // Один скруглённый контур от участка под манжетой до начала растрового предплечья.
+      const a = bend*Math.PI/180;
+      g.save();
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(513,305);
+      g.lineTo(506,378);
+      g.lineTo(506+35*Math.sin(a)-Math.cos(a),378+35*Math.cos(a)+Math.sin(a));
+      const skin = g.createRadialGradient(508,375,7,506,380,36);
+      skin.addColorStop(0,'#fba455');
+      skin.addColorStop(.7,'#f69d50');
+      skin.addColorStop(1,'#f7a256');
+      g.strokeStyle='#210f07'; g.lineWidth=53; g.stroke();
+      // Перекрываем поперечный торец обводки, сохраняя две боковые линии.
+      g.lineTo(506+45*Math.sin(a)-Math.cos(a),378+45*Math.cos(a)+Math.sin(a));
+      g.strokeStyle=skin; g.lineWidth=49; g.stroke();
+      g.restore();
+      joint(g,506,378,-bend,()=>{
+        masked(g,'M478 410 Q503 409 532 410 Q534 416 527 464 L529 503 Q550 523 553 530 Q566 574 554 571 Q550 570 541 546 L542 570 Q559 593 552 597 Q550 598 547 596 Q547 603 537 598 L521 591 L501 576 L490 491 L475 444Z',sprite);
       });
-      masked(g,'M479 408 L467 396 L466 363 L480 345 L481 316 L488 278 Q484 232 510 210 Q531 192 551 207 Q579 221 580 270 L549 357 L537 371 L542 399 L530 410 Q505 383 479 408Z',sprite);
+      // Складки собираются над сгибом, длина костей не меняется.
+      const lift = 54*Math.sin(a*.78);
+      const seam = 360-lift;
+      masked(g,`M479 ${seam} L481 316 L488 278 Q484 232 510 210 Q531 192 551 207 Q579 221 580 270 L${545+lift*.23} ${seam}Z`,sprite);
+      g.save();
+      g.translate(lift*.17,-lift);
+      masked(g,'M477 402 Q462 398 470 374 L466 365 L480 355 Q496 328 547 354 L537 371 Q548 391 533 402 Q506 377 477 402Z',sprite);
+      g.restore();
     });
   });
 }
@@ -79,7 +103,11 @@ export const mainCharacter = defineCharacter<State>(
     const g = sheet.getContext('2d')!;
     const pixels = g.getImageData(0,0,sheet.width,sheet.height);
     for (let i=3;i<pixels.data.length;i+=4) {
-      pixels.data[i] = 255*clamp((pixels.data[i]-25)/195);
+      // Мягкий переход к коже сустава только внутри начала предплечья.
+      const x = (i >> 2) % sheet.width;
+      const y = Math.floor((i >> 2) / sheet.width);
+      const blend = x>481 && x<528 && y>=409 && y<422 ? (y-409)/13 : 1;
+      pixels.data[i] = 255*clamp((pixels.data[i]-25)/195)*blend;
     }
     g.putImageData(pixels,0,0);
   },
