@@ -1,3 +1,5 @@
+import motion from '../../Projects/004 - Motion Foundation Test/Project.json';
+import {MotionDiagnostics} from '../../Projects/004 - Motion Foundation Test/Scenes/MotionDiagnostics';
 import diagnostic from '../../Projects/003 - Character Foundation Test/Project.json';
 import {Diagnostics} from '../../Projects/003 - Character Foundation Test/Scenes/Diagnostics';
 import {Composition, Html5Audio, registerRoot, Series} from 'remotion';
@@ -80,6 +82,8 @@ const Root = () => (
     fps={design.fps}
     durationInFrames={design.scenes.reduce((sum, scene) => sum + scene.durationInFrames, 0)}
   />
+  <Composition id={motion.id} component={MotionDiagnostics} width={motion.width}
+    height={motion.height} fps={motion.fps} durationInFrames={motion.scenes[0].durationInFrames} />
   <Composition id={diagnostic.id} component={Diagnostics} width={diagnostic.width}
     height={diagnostic.height} fps={diagnostic.fps} durationInFrames={diagnostic.scenes[0].durationInFrames} />
   </>

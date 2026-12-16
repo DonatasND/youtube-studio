@@ -1,15 +1,33 @@
 import {clamp, defineCharacter, joint, masked, type Artwork, type Context} from '../../../Engine/Components/Character';
+import {attach, type Transform} from '../../../Engine/Components/Motion';
 import {head, type Face} from './Head';
 
 export type State =
   | {direction: 'front' | 'profile' | 'back'}
-  | ({direction: 'quarter'; lean?: number; tilt?: number; shoulder?: number; elbow?: number} & Face);
+  | ({direction: 'quarter'; lean?: number; tilt?: number; shoulder?: number; elbow?: number;
+      pinch?: {open: number; grip: number; betweenFingers: (g:Context)=>void};
+    } & Face);
+
+export type Quarter = Extract<State,{direction:'quarter'}>;
+const waist = {x:619,y:421}, shoulder = {x:531,y:249}, elbow = {x:506,y:378};
+const base = {x:600,y:1013};
+const leanAngle = (s:Quarter)=>clamp(s.lean ?? 0,-3,3);
+const armAngle = (s:Quarter)=>clamp(s.shoulder ?? 0,-36,12);
+const bendAngle = (s:Quarter)=>clamp(s.elbow ?? 0,0,114);
+
+export function armAnchors(root:Transform, s:Quarter) {
+  const torso = attach(root,{...waist, rotation:leanAngle(s)},base);
+  const upper = attach(torso,{...shoulder, rotation:armAngle(s)},waist);
+  const lower = attach(upper,{...elbow, rotation:-bendAngle(s)},shoulder);
+  return {torso, upper, lower, wrist:attach(lower,{x:511,y:501},elbow),
+    grip:attach(lower,{x:544,y:550,rotation:90},elbow)};
+}
 
 const views = {
   front: [25, 420, 235], profile: [780, 1100, 942], back: [1100, 1500, 1293],
 };
 
-function quarter(g: Context, sheet: Artwork, master: Artwork, state: Extract<State,{direction:'quarter'}>) {
+function quarter(g: Context, sheet: Artwork, master: Artwork, state: Quarter) {
   const sprite = () => g.drawImage(sheet,425,0,350,1024,425,0,350,1024);
   const paint = (d: string, color: string, line = 0) => {
     const path = new Path2D(d);
@@ -36,7 +54,7 @@ function quarter(g: Context, sheet: Artwork, master: Artwork, state: Extract<Sta
   paint('M555 426 Q537 471 537 505 L520 610 L518 632 Q522 590 546 494Z','#44281a');
   paint('M555 424 Q537 471 537 505 L520 604 L518 635','#0000',2);
   paint('M554 411 H683 L690 434 L545 432Z','#49281a');
-  joint(g,619,421,clamp(state.lean ?? 0,-3,3),()=>{
+  joint(g,waist.x,waist.y,leanAngle(state),()=>{
     // Рюкзак, дальняя рука и рубашка двигаются вместе.
     masked(g,'M425 166 H542 L571 163 L626 192 L635 166 L715 168 L775 604 H703 L691 444 L686 438 L549 431 L533 426 L531 408 L478 393 L477 423 H425Z',sprite);
     paint('M473 254 Q475 215 508 215 L549 219 L547 425 Q518 428 477 419 Q456 390 473 254Z','#452b1a',2);
@@ -53,27 +71,52 @@ function quarter(g: Context, sheet: Artwork, master: Artwork, state: Extract<Sta
       head(g,master,state);
       g.restore();
     });
-    joint(g,531,249,clamp(state.shoulder ?? 0,-36,12),()=>{
-      const bend = clamp(state.elbow ?? 0,0,114);
+    joint(g,shoulder.x,shoulder.y,armAngle(state),()=>{
+      const bend = bendAngle(state);
       // Один скруглённый контур от участка под манжетой до начала растрового предплечья.
       const a = bend*Math.PI/180;
       g.save();
       g.lineJoin = 'round';
       g.beginPath();
       g.moveTo(513,305);
-      g.lineTo(506,378);
-      g.lineTo(506+35*Math.sin(a)-Math.cos(a),378+35*Math.cos(a)+Math.sin(a));
+      const endX = elbow.x+54*Math.sin(a)-Math.cos(a);
+      const endY = elbow.y+54*Math.cos(a)+Math.sin(a);
+      g.arcTo(elbow.x,elbow.y,endX,endY,31);
+      g.lineTo(endX,endY);
       const skin = g.createRadialGradient(508,375,7,506,380,36);
       skin.addColorStop(0,'#fba455');
       skin.addColorStop(.7,'#f69d50');
       skin.addColorStop(1,'#f7a256');
       g.strokeStyle='#210f07'; g.lineWidth=53; g.stroke();
       // Перекрываем поперечный торец обводки, сохраняя две боковые линии.
-      g.lineTo(506+45*Math.sin(a)-Math.cos(a),378+45*Math.cos(a)+Math.sin(a));
+      g.lineTo(endX+2*Math.sin(a),endY+2*Math.cos(a));
       g.strokeStyle=skin; g.lineWidth=49; g.stroke();
       g.restore();
-      joint(g,506,378,-bend,()=>{
-        masked(g,'M478 410 Q503 409 532 410 Q534 416 527 464 L529 503 Q550 523 553 530 Q566 574 554 571 Q550 570 541 546 L542 570 Q559 593 552 597 Q550 598 547 596 Q547 603 537 598 L521 591 L501 576 L490 491 L475 444Z',sprite);
+      joint(g,elbow.x,elbow.y,-bend,()=>{
+        const fingers = () => masked(g,'M478 424 H534 L527 464 L529 503 Q550 523 553 530 Q566 574 554 571 Q550 570 541 546 L542 570 Q559 593 552 597 Q550 598 547 596 Q547 603 537 598 L521 591 L501 576 L490 491 L475 444Z',sprite);
+        if (!state.pinch) fingers();
+        else {
+          // Вырезаем исходный большой палец. Карточка проходит между ладонью и пальцем.
+          masked(g,'M465 399 H540 L529 503 Q529 520 541 546 L542 571 L566 605 H462Z',fingers);
+          const {open,grip,betweenFingers} = state.pinch;
+          g.save();
+          g.resetTransform();
+          betweenFingers(g);
+          g.restore();
+          const spread = clamp(open)*(1-clamp(grip));
+          const x = 544+16*spread, y = 550-13*spread;
+          g.save();
+          const thumb = new Path2D(`M528 501 Q531 508 ${x+4} ${y-13}
+            Q${x+12} ${y+5} ${x+2} ${y+7} Q${x-4} ${y+8} ${x-8} ${y-4}
+            Q527 529 518 525`);
+          g.fillStyle='#f9a558'; g.fill(thumb);
+          g.lineWidth=1.8; g.strokeStyle='#321504'; g.stroke(thumb);
+          g.fillStyle='#cd692e';
+          g.fill(new Path2D(`M520 525 Q532 528 ${x-6} ${y-3} Q530 530 520 525`));
+          g.fillStyle='#ffbf79';
+          g.beginPath();g.ellipse(x+1,y,4,5,-.4,0,2*Math.PI);g.fill();
+          g.restore();
+        }
       });
       // Складки собираются над сгибом, длина костей не меняется.
       const lift = 54*Math.sin(a*.78);
@@ -91,7 +134,7 @@ export const mainCharacter = defineCharacter<State>(
   'main', [require('./Turnaround.png'),require('./Master.png')],
   (g,[sheet,master],state)=>{
     if (state.direction === 'quarter') {
-      g.translate(-600,-1013);
+      g.translate(-base.x,-base.y);
       quarter(g,sheet,master,state);
     } else {
       const [left,right,center] = views[state.direction];
@@ -106,7 +149,7 @@ export const mainCharacter = defineCharacter<State>(
       // Мягкий переход к коже сустава только внутри начала предплечья.
       const x = (i >> 2) % sheet.width;
       const y = Math.floor((i >> 2) / sheet.width);
-      const blend = x>481 && x<528 && y>=409 && y<422 ? (y-409)/13 : 1;
+      const blend = x>=478 && x<=534 && y>=424 && y<432 ? (y-424)/8 : 1;
       pixels.data[i] = 255*clamp((pixels.data[i]-25)/195)*blend;
     }
     g.putImageData(pixels,0,0);

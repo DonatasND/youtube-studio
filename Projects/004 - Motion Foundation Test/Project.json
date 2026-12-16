@@ -1,0 +1,7 @@
+{
+  "id":"MotionFoundationTest",
+  "width":1920,
+  "height":1080,
+  "fps":30,
+  "scenes":[{"id":"MotionDiagnostics","durationInFrames":1080}]
+}
