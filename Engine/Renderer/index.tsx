@@ -10,6 +10,7 @@ import {MotionDiagnostics} from '../../Projects/004 - Motion Foundation Test/Sce
 import diagnostic from '../../Projects/003 - Character Foundation Test/Project.json';
 import {Diagnostics} from '../../Projects/003 - Character Foundation Test/Scenes/Diagnostics';
 import {Composition, Html5Audio, registerRoot, Series, useCurrentFrame} from 'remotion';
+import {VillageCut} from '../../Projects/002 - The Missing Village/Scenes/V2/VillageCut';
 import pilot from '../../Projects/002 - The Missing Village/Project.json';
 import {Photograph} from '../../Projects/002 - The Missing Village/Scenes/001 - Photograph';
 import {WrongTurn} from '../../Projects/002 - The Missing Village/Scenes/002 - WrongTurn';
@@ -88,6 +89,8 @@ const Root = () => (
     fps={film.fps} durationInFrames={film.durationInFrames} />
   <Composition id={scene.id} component={SceneDiagnostics} width={scene.width} height={scene.height}
     fps={scene.fps} durationInFrames={scene.scenes.reduce((n,s)=>n+s.durationInFrames,0)} />
+  <Composition id="TheMissingVillageV2" component={VillageCut} width={pilot.width}
+    height={pilot.height} fps={pilot.fps} durationInFrames={pilot.durationInFrames} />
   <Composition id={pilot.id} component={TheMissingVillage} width={pilot.width}
     height={pilot.height} fps={pilot.fps} durationInFrames={pilot.durationInFrames} />
   <Composition
