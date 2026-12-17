@@ -1,3 +1,5 @@
+import waking from '../../Projects/007 - The Man Who Woke Up in 1986/Project.json';
+import {Waking} from '../../Projects/007 - The Man Who Woke Up in 1986/Scenes/Film';
 import film from '../../Projects/006 - Integrated Production Test/Project.json';
 import {TestReflection} from '../../Projects/006 - Integrated Production Test/Scenes/TestReflection';
 import {Knocks} from '../../Projects/006 - Integrated Production Test/Scenes/Knocks';
@@ -85,6 +87,8 @@ const IntegratedProductionTest = () => {
 
 const Root = () => (
   <>
+  <Composition id={waking.id} component={Waking} width={waking.width} height={waking.height}
+    fps={waking.fps} durationInFrames={waking.durationInFrames} />
   <Composition id={film.id} component={IntegratedProductionTest} width={film.width} height={film.height}
     fps={film.fps} durationInFrames={film.durationInFrames} />
   <Composition id={scene.id} component={SceneDiagnostics} width={scene.width} height={scene.height}

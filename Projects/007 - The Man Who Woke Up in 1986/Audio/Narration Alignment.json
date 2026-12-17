@@ -1,0 +1,562 @@
+{
+  "source": {
+    "audio": "Narration.mp3",
+    "sha256": "47c800827d709a2b8dc5822896dc2a6b0c4da63d072827f4186e188a43533621",
+    "durationSeconds": 460.956735,
+    "decodedSeconds": 460.930625,
+    "fps": 30
+  },
+  "method": "Абзацы Script.md без пустых строк. Оценка начала по голосу и паузам с шагом 10 мс, округление до кадра. Первый план с нуля. Границы приблизительны.",
+  "cues": [
+    {
+      "paragraph": 1,
+      "startFrame": 0,
+      "seconds": 0
+    },
+    {
+      "paragraph": 2,
+      "startFrame": 222,
+      "seconds": 7.4
+    },
+    {
+      "paragraph": 3,
+      "startFrame": 390,
+      "seconds": 12.99
+    },
+    {
+      "paragraph": 4,
+      "startFrame": 458,
+      "seconds": 15.27
+    },
+    {
+      "paragraph": 5,
+      "startFrame": 575,
+      "seconds": 19.18
+    },
+    {
+      "paragraph": 6,
+      "startFrame": 906,
+      "seconds": 30.19
+    },
+    {
+      "paragraph": 7,
+      "startFrame": 967,
+      "seconds": 32.24
+    },
+    {
+      "paragraph": 8,
+      "startFrame": 1219,
+      "seconds": 40.62
+    },
+    {
+      "paragraph": 9,
+      "startFrame": 1282,
+      "seconds": 42.75
+    },
+    {
+      "paragraph": 10,
+      "startFrame": 1472,
+      "seconds": 49.07
+    },
+    {
+      "paragraph": 11,
+      "startFrame": 1714,
+      "seconds": 57.12
+    },
+    {
+      "paragraph": 12,
+      "startFrame": 1825,
+      "seconds": 60.83
+    },
+    {
+      "paragraph": 13,
+      "startFrame": 1855,
+      "seconds": 61.84
+    },
+    {
+      "paragraph": 14,
+      "startFrame": 1976,
+      "seconds": 65.88
+    },
+    {
+      "paragraph": 15,
+      "startFrame": 2042,
+      "seconds": 68.07
+    },
+    {
+      "paragraph": 16,
+      "startFrame": 2295,
+      "seconds": 76.49
+    },
+    {
+      "paragraph": 17,
+      "startFrame": 2494,
+      "seconds": 83.14
+    },
+    {
+      "paragraph": 18,
+      "startFrame": 2595,
+      "seconds": 86.51
+    },
+    {
+      "paragraph": 19,
+      "startFrame": 2686,
+      "seconds": 89.55
+    },
+    {
+      "paragraph": 20,
+      "startFrame": 2894,
+      "seconds": 96.46
+    },
+    {
+      "paragraph": 21,
+      "startFrame": 3043,
+      "seconds": 101.42
+    },
+    {
+      "paragraph": 22,
+      "startFrame": 3103,
+      "seconds": 103.42
+    },
+    {
+      "paragraph": 23,
+      "startFrame": 3236,
+      "seconds": 107.87
+    },
+    {
+      "paragraph": 24,
+      "startFrame": 3361,
+      "seconds": 112.04
+    },
+    {
+      "paragraph": 25,
+      "startFrame": 3558,
+      "seconds": 118.61
+    },
+    {
+      "paragraph": 26,
+      "startFrame": 3798,
+      "seconds": 126.61
+    },
+    {
+      "paragraph": 27,
+      "startFrame": 3945,
+      "seconds": 131.49
+    },
+    {
+      "paragraph": 28,
+      "startFrame": 4040,
+      "seconds": 134.67
+    },
+    {
+      "paragraph": 29,
+      "startFrame": 4211,
+      "seconds": 140.36
+    },
+    {
+      "paragraph": 30,
+      "startFrame": 4381,
+      "seconds": 146.03
+    },
+    {
+      "paragraph": 31,
+      "startFrame": 4635,
+      "seconds": 154.51
+    },
+    {
+      "paragraph": 32,
+      "startFrame": 4799,
+      "seconds": 159.98
+    },
+    {
+      "paragraph": 33,
+      "startFrame": 4942,
+      "seconds": 164.75
+    },
+    {
+      "paragraph": 34,
+      "startFrame": 5070,
+      "seconds": 168.99
+    },
+    {
+      "paragraph": 35,
+      "startFrame": 5167,
+      "seconds": 172.22
+    },
+    {
+      "paragraph": 36,
+      "startFrame": 5309,
+      "seconds": 176.98
+    },
+    {
+      "paragraph": 37,
+      "startFrame": 5354,
+      "seconds": 178.45
+    },
+    {
+      "paragraph": 38,
+      "startFrame": 5467,
+      "seconds": 182.23
+    },
+    {
+      "paragraph": 39,
+      "startFrame": 5612,
+      "seconds": 187.08
+    },
+    {
+      "paragraph": 40,
+      "startFrame": 5730,
+      "seconds": 191.01
+    },
+    {
+      "paragraph": 41,
+      "startFrame": 5884,
+      "seconds": 196.12
+    },
+    {
+      "paragraph": 42,
+      "startFrame": 5975,
+      "seconds": 199.18
+    },
+    {
+      "paragraph": 43,
+      "startFrame": 6151,
+      "seconds": 205.02
+    },
+    {
+      "paragraph": 44,
+      "startFrame": 6347,
+      "seconds": 211.58
+    },
+    {
+      "paragraph": 45,
+      "startFrame": 6437,
+      "seconds": 214.56
+    },
+    {
+      "paragraph": 46,
+      "startFrame": 6611,
+      "seconds": 220.38
+    },
+    {
+      "paragraph": 47,
+      "startFrame": 6688,
+      "seconds": 222.92
+    },
+    {
+      "paragraph": 48,
+      "startFrame": 6814,
+      "seconds": 227.12
+    },
+    {
+      "paragraph": 49,
+      "startFrame": 6885,
+      "seconds": 229.49
+    },
+    {
+      "paragraph": 50,
+      "startFrame": 6983,
+      "seconds": 232.77
+    },
+    {
+      "paragraph": 51,
+      "startFrame": 7054,
+      "seconds": 235.14
+    },
+    {
+      "paragraph": 52,
+      "startFrame": 7174,
+      "seconds": 239.14
+    },
+    {
+      "paragraph": 53,
+      "startFrame": 7252,
+      "seconds": 241.72
+    },
+    {
+      "paragraph": 54,
+      "startFrame": 7366,
+      "seconds": 245.55
+    },
+    {
+      "paragraph": 55,
+      "startFrame": 7486,
+      "seconds": 249.53
+    },
+    {
+      "paragraph": 56,
+      "startFrame": 7651,
+      "seconds": 255.03
+    },
+    {
+      "paragraph": 57,
+      "startFrame": 7736,
+      "seconds": 257.88
+    },
+    {
+      "paragraph": 58,
+      "startFrame": 7800,
+      "seconds": 260
+    },
+    {
+      "paragraph": 59,
+      "startFrame": 8030,
+      "seconds": 267.67
+    },
+    {
+      "paragraph": 60,
+      "startFrame": 8143,
+      "seconds": 271.44
+    },
+    {
+      "paragraph": 61,
+      "startFrame": 8272,
+      "seconds": 275.74
+    },
+    {
+      "paragraph": 62,
+      "startFrame": 8332,
+      "seconds": 277.73
+    },
+    {
+      "paragraph": 63,
+      "startFrame": 8389,
+      "seconds": 279.63
+    },
+    {
+      "paragraph": 64,
+      "startFrame": 8480,
+      "seconds": 282.65
+    },
+    {
+      "paragraph": 65,
+      "startFrame": 8543,
+      "seconds": 284.76
+    },
+    {
+      "paragraph": 66,
+      "startFrame": 8657,
+      "seconds": 288.56
+    },
+    {
+      "paragraph": 67,
+      "startFrame": 8766,
+      "seconds": 292.21
+    },
+    {
+      "paragraph": 68,
+      "startFrame": 8838,
+      "seconds": 294.6
+    },
+    {
+      "paragraph": 69,
+      "startFrame": 8907,
+      "seconds": 296.9
+    },
+    {
+      "paragraph": 70,
+      "startFrame": 9066,
+      "seconds": 302.21
+    },
+    {
+      "paragraph": 71,
+      "startFrame": 9186,
+      "seconds": 306.21
+    },
+    {
+      "paragraph": 72,
+      "startFrame": 9353,
+      "seconds": 311.78
+    },
+    {
+      "paragraph": 73,
+      "startFrame": 9436,
+      "seconds": 314.52
+    },
+    {
+      "paragraph": 74,
+      "startFrame": 9646,
+      "seconds": 321.53
+    },
+    {
+      "paragraph": 75,
+      "startFrame": 9806,
+      "seconds": 326.85
+    },
+    {
+      "paragraph": 76,
+      "startFrame": 9911,
+      "seconds": 330.36
+    },
+    {
+      "paragraph": 77,
+      "startFrame": 10124,
+      "seconds": 337.47
+    },
+    {
+      "paragraph": 78,
+      "startFrame": 10230,
+      "seconds": 341.0
+    },
+    {
+      "paragraph": 79,
+      "startFrame": 10371,
+      "seconds": 345.71
+    },
+    {
+      "paragraph": 80,
+      "startFrame": 10537,
+      "seconds": 351.22
+    },
+    {
+      "paragraph": 81,
+      "startFrame": 10611,
+      "seconds": 353.7
+    },
+    {
+      "paragraph": 82,
+      "startFrame": 10688,
+      "seconds": 356.25
+    },
+    {
+      "paragraph": 83,
+      "startFrame": 10766,
+      "seconds": 358.88
+    },
+    {
+      "paragraph": 84,
+      "startFrame": 10816,
+      "seconds": 360.52
+    },
+    {
+      "paragraph": 85,
+      "startFrame": 10958,
+      "seconds": 365.25
+    },
+    {
+      "paragraph": 86,
+      "startFrame": 11022,
+      "seconds": 367.41
+    },
+    {
+      "paragraph": 87,
+      "startFrame": 11138,
+      "seconds": 371.25
+    },
+    {
+      "paragraph": 88,
+      "startFrame": 11244,
+      "seconds": 374.79
+    },
+    {
+      "paragraph": 89,
+      "startFrame": 11479,
+      "seconds": 382.64
+    },
+    {
+      "paragraph": 90,
+      "startFrame": 11532,
+      "seconds": 384.41
+    },
+    {
+      "paragraph": 91,
+      "startFrame": 11597,
+      "seconds": 386.57
+    },
+    {
+      "paragraph": 92,
+      "startFrame": 11804,
+      "seconds": 393.45
+    },
+    {
+      "paragraph": 93,
+      "startFrame": 11967,
+      "seconds": 398.91
+    },
+    {
+      "paragraph": 94,
+      "startFrame": 12173,
+      "seconds": 405.78
+    },
+    {
+      "paragraph": 95,
+      "startFrame": 12252,
+      "seconds": 408.4
+    },
+    {
+      "paragraph": 96,
+      "startFrame": 12416,
+      "seconds": 413.86
+    },
+    {
+      "paragraph": 97,
+      "startFrame": 12494,
+      "seconds": 416.47
+    },
+    {
+      "paragraph": 98,
+      "startFrame": 12596,
+      "seconds": 419.88
+    },
+    {
+      "paragraph": 99,
+      "startFrame": 12651,
+      "seconds": 421.69
+    },
+    {
+      "paragraph": 100,
+      "startFrame": 12720,
+      "seconds": 424.01
+    },
+    {
+      "paragraph": 101,
+      "startFrame": 12768,
+      "seconds": 425.59
+    },
+    {
+      "paragraph": 102,
+      "startFrame": 12796,
+      "seconds": 426.55
+    },
+    {
+      "paragraph": 103,
+      "startFrame": 12877,
+      "seconds": 429.24
+    },
+    {
+      "paragraph": 104,
+      "startFrame": 13031,
+      "seconds": 434.37
+    },
+    {
+      "paragraph": 105,
+      "startFrame": 13071,
+      "seconds": 435.7
+    },
+    {
+      "paragraph": 106,
+      "startFrame": 13142,
+      "seconds": 438.05
+    },
+    {
+      "paragraph": 107,
+      "startFrame": 13274,
+      "seconds": 442.45
+    },
+    {
+      "paragraph": 108,
+      "startFrame": 13517,
+      "seconds": 450.58
+    },
+    {
+      "paragraph": 109,
+      "startFrame": 13605,
+      "seconds": 453.5
+    },
+    {
+      "paragraph": 110,
+      "startFrame": 13706,
+      "seconds": 456.85
+    }
+  ]
+}

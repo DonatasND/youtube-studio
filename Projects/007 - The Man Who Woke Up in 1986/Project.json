@@ -1,0 +1,60 @@
+{
+  "id": "WakingIn1986",
+  "title": "Человек, который проснулся в 1986 году",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "durationInFrames": 13829,
+  "audio": "Audio/Narration.mp3",
+  "audioDurationSeconds": 460.956735,
+  "scenes": [
+    {
+      "id": "Awake",
+      "durationInFrames": 1472
+    },
+    {
+      "id": "Evidence",
+      "durationInFrames": 1215
+    },
+    {
+      "id": "Warning",
+      "durationInFrames": 1524
+    },
+    {
+      "id": "Drawing",
+      "durationInFrames": 1401
+    },
+    {
+      "id": "Vigil",
+      "durationInFrames": 1173
+    },
+    {
+      "id": "Flash",
+      "durationInFrames": 866
+    },
+    {
+      "id": "Plea",
+      "durationInFrames": 738
+    },
+    {
+      "id": "Farewell",
+      "durationInFrames": 964
+    },
+    {
+      "id": "Evacuation",
+      "durationInFrames": 1413
+    },
+    {
+      "id": "Return",
+      "durationInFrames": 831
+    },
+    {
+      "id": "Interview",
+      "durationInFrames": 897
+    },
+    {
+      "id": "Thanks",
+      "durationInFrames": 1335
+    }
+  ]
+}

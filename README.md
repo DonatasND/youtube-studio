@@ -1,5 +1,11 @@
 # YouTube Studio
 
+Pilot V2 принят владельцем на 10/10 по пяти критериям. Студия работает в Production Mode. Первый полный выпуск — [«Человек, который проснулся в 1986 году»](Projects/007%20-%20The%20Man%20Who%20Woke%20Up%20in%201986/Storyboard.md), композиция `WakingIn1986`. Запуск Preview из корня проекта
+
+```powershell
+.\node_modules\.bin\remotion.cmd render WakingIn1986 "Projects/007 - The Man Who Woke Up in 1986/Export/Preview.mp4" --scale=0.5 --crf=28 --concurrency=1 --x264-preset=veryfast --codec=h264 --audio-codec=aac
+```
+
 Пилот «Деревня, которой нет» в проекте 002 имеет две композиции с общим голосом и длительностью. Для Pilot V2 используй `npx remotion render TheMissingVillageV2 "Projects/002 - The Missing Village/Export/PreviewV2.mp4" --scale=0.5 --crf=22`. Исходные `TheMissingVillage` и `Preview.mp4` сохраняются для сравнения.
 
 Локальная студия программного видеопроизводства. Remotion управляет композициями, временем, предпросмотром и рендерингом. Автор сцены выбирает средства React, TypeScript, HTML, CSS, SVG и Canvas. Формат, язык, стиль и содержание задаются в каждом проекте отдельно.
