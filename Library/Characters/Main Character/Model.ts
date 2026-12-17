@@ -6,14 +6,14 @@ import {head, type Face} from './Head';
 export type State =
   | {direction: 'front' | 'profile' | 'back'}
   | ({direction: 'quarter'; lean?: number; tilt?: number; shoulder?: number; elbow?: number;
-      wrist?:number; pinch?:Pinch;
+      wrist?:number; pinch?:Pinch; raisedArm?:boolean;
     } & Face);
 
 export type Quarter = Extract<State,{direction:'quarter'}>;
 const waist = {x:619,y:421}, shoulder = {x:531,y:249}, elbow = {x:506,y:378};
 const base = {x:600,y:1013};
 const leanAngle = (s:Quarter)=>clamp(s.lean ?? 0,-3,3);
-const armAngle = (s:Quarter)=>clamp(s.shoulder ?? 0,-36,12);
+const armAngle = (s:Quarter)=>clamp(s.shoulder ?? 0,s.raisedArm ? -86 : -36,12);
 const wristAngle = (s:Quarter)=>clamp(s.wrist ?? 0,-12,12);
 const bendAngle = (s:Quarter)=>clamp(s.elbow ?? 0,0,114);
 
