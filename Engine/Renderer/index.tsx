@@ -1,3 +1,7 @@
+import film from '../../Projects/006 - Integrated Production Test/Project.json';
+import {TestReflection} from '../../Projects/006 - Integrated Production Test/Scenes/TestReflection';
+import {Knocks} from '../../Projects/006 - Integrated Production Test/Scenes/Knocks';
+import {Trapped} from '../../Projects/006 - Integrated Production Test/Scenes/Trapped';
 import scene from '../../Projects/005 - Scene Direction Foundation Test/Project.json';
 import {Coast} from '../../Projects/005 - Scene Direction Foundation Test/Scenes/Coast';
 import {Room} from '../../Projects/005 - Scene Direction Foundation Test/Scenes/Room';
@@ -70,8 +74,18 @@ const SceneDiagnostics = () => {
   return frame<cut ? <Coast frame={frame}/> : <Room frame={frame-cut}/>;
 };
 
+const sound = require('../../Projects/006 - Integrated Production Test/Audio/Glass.wav');
+const IntegratedProductionTest = () => {
+  const f=useCurrentFrame();
+  const split=film.scenes[0].durationInFrames;
+  const Scene=f<split?TestReflection:f<split+film.scenes[1].durationInFrames?Knocks:Trapped;
+  return <><Scene f={f}/><Html5Audio src={sound}/></>;
+};
+
 const Root = () => (
   <>
+  <Composition id={film.id} component={IntegratedProductionTest} width={film.width} height={film.height}
+    fps={film.fps} durationInFrames={film.durationInFrames} />
   <Composition id={scene.id} component={SceneDiagnostics} width={scene.width} height={scene.height}
     fps={scene.fps} durationInFrames={scene.scenes.reduce((n,s)=>n+s.durationInFrames,0)} />
   <Composition id={pilot.id} component={TheMissingVillage} width={pilot.width}
