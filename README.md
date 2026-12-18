@@ -1,6 +1,6 @@
 # YouTube Studio
 
-Pilot V2 принят владельцем на 10/10 по пяти критериям. Студия работает в Production Mode. Первый полный выпуск — [«Человек, который проснулся в 1986 году»](Projects/007%20-%20The%20Man%20Who%20Woke%20Up%20in%201986/Storyboard.md), композиция `WakingIn1986`. Запуск Preview из корня проекта
+Pilot V2 принят владельцем на 10/10 по пяти критериям. Студия работает в Production Mode. Первый опубликованный выпуск канала «Не здесь» (@nezdesstudio) в студии — [«Человек, который проснулся в 1986 году»](Projects/007%20-%20The%20Man%20Who%20Woke%20Up%20in%201986/Storyboard.md), композиция `WakingIn1986`. Запуск Preview из корня проекта
 
 ```powershell
 .\node_modules\.bin\remotion.cmd render WakingIn1986 "Projects/007 - The Man Who Woke Up in 1986/Export/Preview.mp4" --scale=0.5 --crf=28 --concurrency=1 --x264-preset=veryfast --codec=h264 --audio-codec=aac
@@ -43,7 +43,7 @@ npm ci
 
 ## Организация файлов
 
-При подготовке выпуска производственный агент учитывает оба документа. [Channel Concept.md](Channel%20Concept.md) определяет художественную концепцию канала, [Production Concept V2.md](Production%20Concept%20V2.md) — процесс производства, контроль качества и целевые показатели.
+При подготовке выпуска производственный агент учитывает оба документа. [Channel Concept.md](Channel%20Concept.md) определяет художественную концепцию канала, [Production Concept V2.md](Production%20Concept%20V2.md) — производство и QA. До производства оцени концепцию по разделу 1. В разделах 9–10 собраны подготовка публикации, чек-лист для чата и аналитика.
 
 - `Engine/Components` и `Engine/Effects` — общие компоненты и эффекты. В `Engine/Renderer/index.tsx` вручную подключаются сцены и регистрируются композиции.
 - `Library/` — общие изображения, шрифты, аудио и другие исходники. Храни один экземпляр общего ресурса. Сохраняй необходимые исходники и сведения о правах на них вместе с проектом.
@@ -58,7 +58,7 @@ Projects/001 - Video Name/
 ├── Assets/          визуальные исходники
 ├── Audio/           речь, музыка и звуки
 ├── Scenes/          по файлу на сцену, например 001 - Intro.tsx
-├── Export/          результаты, исключённые из Git
+├── Export/          видео и обложки выпуска, исключённые из Git
 ├── Script.md        сценарий
 ├── Storyboard.md    раскадровка
 └── Project.json     настройки
