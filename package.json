@@ -5,8 +5,8 @@
   "scripts": {
     "studio": "remotion studio",
     "typecheck": "tsc --noEmit",
-    "preview": "remotion render TechnicalTest \"Projects/000 - Technical Test/Export/Preview.mp4\" --scale=0.5 --crf=28 --concurrency=1 --x264-preset=veryfast",
-    "production": "remotion render TechnicalTest \"Projects/000 - Technical Test/Export/Production.mp4\" --scale=1 --crf=18 --concurrency=2 --x264-preset=fast"
+    "preview": "remotion render TechnicalTest \"System/Diagnostics/000 - Technical Test/Export/Preview.mp4\" --scale=0.5 --crf=28 --concurrency=1 --x264-preset=veryfast",
+    "production": "remotion render TechnicalTest \"System/Diagnostics/000 - Technical Test/Export/Production.mp4\" --scale=1 --crf=18 --concurrency=2 --x264-preset=fast"
   },
   "dependencies": {
     "react": "19.3.1",

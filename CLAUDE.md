@@ -1,3 +1,3 @@
 # Работа в Claude Code
 
-Начни с README.md, затем следуй общим правилам AGENTS.md. Работай из корня студии с существующими npm-командами. Для текущей задачи проверь состояние Git и открой только относящиеся к ней файлы. История диалогов с другими агентами не требуется.
+Начни с [README](README.md) и [AGENTS](AGENTS.md). Следуй [Production Concept V2](System/Production%20Concept%20V2.md) и [QA](System/Quality%20Assurance.md). Для выпуска открой `Channels/<Channel>/Channel Concept.md` выбранного канала и материалы соответствующего проекта. Работай из корня студии.

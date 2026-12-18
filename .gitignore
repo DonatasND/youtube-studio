@@ -5,7 +5,16 @@ node_modules/
 *.log
 /System/Cache/
 /System/Temp/
-/Projects/*/Export/
+**/Export/**
+!**/Export/Thumbnail_Final.png
+!**/Export/Thumbnail_Final.jpg
+!**/Export/Thumbnail_Final.jpeg
+*.mp4
+*.mov
+*.webm
+*.pfx
+*.p12
+credentials.json
 .env
 .env.*
 !.env.example
