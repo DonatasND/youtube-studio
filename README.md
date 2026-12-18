@@ -1,6 +1,6 @@
 # YouTube Studio
 
-Локальная студия Remotion, React и TypeScript для независимых каналов. Начни с [AGENTS](AGENTS.md), [общего процесса](System/Production%20Concept%20V2.md), [QA](System/Quality%20Assurance.md) и концепции выбранного канала.
+Локальная студия Remotion, React и TypeScript для независимых каналов. Единая точка входа для AI-агентов — [AGENTS.md](AGENTS.md).
 
 ## Архитектура и зависимости
 
