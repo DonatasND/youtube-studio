@@ -469,7 +469,23 @@ Character Kit.png не является готовым набором анима
 
 Для одноголосой озвучки утверждён Alex Bell — Warm and Calm Narrator из ElevenLabs, как в первом выпуске. Для API используй Voice ID `vpZPTtZ8M7lCRhLvDsA3`, модель `eleven_v4_turbo`, язык `ru`, Stability 0,5, Similarity Boost 0,75, формат `mp3_44100_128` и генерацию с временными метками. Передавай параметры через [Project.json](../../README.md#одноголосая-озвучка).
 
-Допускаются различные повествовательные и диалоговые подходы.
+Для нескольких голосов редактор назначает роли по таблице ниже, производственный агент сверяет и переносит назначения в [speakers](../../README.md#несколько-голосов). Помечай блоки в Script.md отдельной строкой `[ID]`. Эти метки исключаются из произносимого текста. Рассказчик NARRATOR и главный герой MAIN_CHARACTER всегда используют Alex Bell через явное совместное назначение. Один персонаж сохраняет один Voice ID на весь выпуск. Не заменяй утверждённый голос автоматически.
+
+Выбирай минимальный состав. V0 — один голос, V1 — два или три, V2 — четыре или пять, включая Alex Bell. Больше пяти — только по отдельному решению владельца. Сначала бери основной голос типажа, для других персонажей того же типажа используй свободный резерв по характеру роли. При нехватке голосов передай решение владельцу. Типажи художественные и могут отличаться от возраста в каталоге. Kup исключён.
+
+| Типаж | Основной голос и Voice ID | Резерв и Voice ID |
+|---|---|---|
+| Рассказчик и главный герой | Alex Bell `vpZPTtZ8M7lCRhLvDsA3` | — |
+| Молодой мужчина | Stanislav `ogi2DyUAKJb7CEdqqvlU` | Nik `6KFibqPgTIYbhbJyJ4eD` |
+| Взрослый мужчина | Anton `QCiPiWANTsij5BJhlGio` | Artspace `LHi3adMlU7AICv8Yxpmm`, Maxim `HcaxAsrhw4ByUo4CBCBN`, VASKO `Vl27Cllkuw8BhyPqus2n` |
+| Пожилой мужчина | Alexei `AcvYIdxAokX5Ipfbi2t0` | Joker `5vojJLIWK7eVoz7adG2A`, Ivan `0vJ96DzHePfGJitmI6UX` |
+| Молодая женщина | Tatyana Voloshina `nkvv6waLzFah2jTNUZGT` | Elena Gromova `0ArNnoIAWKlT4WweaVMY` |
+| Взрослая женщина | Galina `vl6McGGto7gi2uK9kIvT` | Nataly Vershinina `BE01v3e9mZOvL75SsISY` |
+| Пожилая женщина | Babushka Valya `ZgfahluxUmUzBjjL81NN` | — |
+| Мальчик | Не выбран | — |
+| Девочка | Polina `k4gG99vdJBfmXjiGgMxY` | — |
+
+Polina художественно утверждена для роли девочки. До подтверждения допустимости этой роли у ElevenLabs не используй её в детских репликах. [Правило Voice Library](https://elevenlabs.io/docs/help-center/product/voices/voice-library/can-childrens-or-child-like-voices-be-added-to-the-voice-library) касается добавления детских и звучащих по-детски голосов в библиотеку. [Правила использования](https://elevenlabs.io/use-policy) запрещают обучение на записях несовершеннолетних и воспроизведение облика конкретного реального несовершеннолетнего. Не создавай, не клонируй и не преобразуй голос для имитации ребёнка.
 
 Музыка подбирается индивидуально для каждой истории.
 

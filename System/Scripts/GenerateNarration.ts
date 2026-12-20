@@ -23,26 +23,72 @@ type Quote = {
   tier: string; modelId: string; creditsPerCharacter: number; modelMultiplier: number;
   voiceMultiplier: number;
 };
+type Turn = {speaker:string; settings:Settings; start:number; end:number; scriptStart:number};
+
+// A role either owns one voice or explicitly shares another role's voice.
+function dialogue(script:string, speakers:any, defaults:Settings, maxVoices:number) {
+  const turns:Turn[]=[];
+  if(speakers===undefined) {
+    check(!/^\s*[\[［]/m.test(script),'Для меток нужны speakers');
+    return {text:script,turns};
+  }
+  check(speakers && typeof speakers==='object' && !Array.isArray(speakers) && integer(maxVoices) && maxVoices>0,
+    'Проверьте speakers и maxVoices');
+  const owners=new Set<string>(), cast=new Map<string,Settings>(), labels=new Set<string>();
+  for(const [key,v] of Object.entries<any>(speakers)) {
+    const visual=key.replaceAll('0','O').replace(/[1L]/g,'I').replaceAll('5','S').replaceAll('8','B');
+    check(/^[A-Z][A-Z0-9_]*$/.test(key) && !labels.has(visual),'Некорректные или похожие ID говорящих');
+    labels.add(visual);
+    check(v && typeof v==='object' && !Array.isArray(v) &&
+      Object.keys(v).every(k=>['voiceId','sameAs','stability','similarityBoost'].includes(k)), 'Проверьте speakers.'+key);
+    const {voiceId,sameAs,stability=defaults.stability,similarityBoost=defaults.similarityBoost}=v;
+    const shared=sameAs!==undefined;
+    const id=shared ? speakers[sameAs]?.voiceId : voiceId;
+    check(identifier(id) && unit(stability) && unit(similarityBoost) &&
+      (shared ? typeof sameAs==='string' && voiceId===undefined && Object.hasOwn(speakers,sameAs) : !owners.has(id)),
+      'Неверное назначение или неявное повторение голоса '+key);
+    if(!shared) owners.add(id);
+    cast.set(key,{...defaults,voiceId:id,stability,similarityBoost});
+  }
+  const tags=[...script.matchAll(/^\[([A-Z][A-Z0-9_]*)\][ \t]*\r?\n/gm)];
+  check(tags.length && !script.slice(0,tags[0].index).trim(),'Ожидается [ID] на отдельной строке');
+  let text='';
+  for(const [i,tag] of tags.entries()) {
+    const speaker=tag[1], settings=cast.get(speaker);
+    const from=tag.index!+tag[0].length;
+    const raw=script.slice(from,tags[i+1]?.index), body=raw.trim();
+    check(settings && /\p{L}/u.test(body) && !/[\[\]［］]/u.test(body),'Неизвестный говорящий, пустая реплика или неверная метка у '+speaker);
+    if(i) text+='\n\n';
+    turns.push({speaker,settings,start:text.length,end:text.length+body.length,scriptStart:from+raw.indexOf(body)});
+    text+=body;
+  }
+  check(new Set(turns.map(t=>t.settings.voiceId)).size<=maxVoices,'Превышен лимит голосов');
+  return {text,turns};
+}
+
 function inputs(dir: string) {
   const project = JSON.parse(read(join(dir, 'Project.json')));
   const n = project?.narration;
   check(n && (!project.audio || project.audio === 'Audio/Narration.mp3'), 'Проверьте narration и audio в Project.json');
   const {provider, voiceId, modelId, language, outputFormat, stability, similarityBoost,
-    quote, approvedBudget, segmented = false, muteTailMs, ...extra} = n;
-  check(typeof segmented === "boolean" && !Object.keys(extra).length && provider === 'elevenlabs' && identifier(voiceId) &&
+    quote, approvedBudget, speakers, maxVoices=5, segmented = speakers!==undefined, muteTailMs, ...extra} = n;
+  check(typeof segmented === "boolean" && !Object.keys(extra).length && provider === 'elevenlabs' && (identifier(voiceId) || (voiceId===undefined && speakers!==undefined && segmented)) &&
     identifier(modelId) && typeof language === 'string' && /^[a-z]{2}$/.test(language) &&
     ['mp3_44100_128','mp3_44100_96','mp3_44100_64','mp3_44100_32','mp3_22050_32'].includes(outputFormat)
     && unit(stability) && unit(similarityBoost), 'Недопустимые параметры narration');
   check(approvedBudget === undefined || integer(approvedBudget), 'Некорректный approvedBudget');
   const settings: Settings = {provider, voiceId, modelId, language, outputFormat, stability, similarityBoost};
-  const text = read(join(dir, 'Script.md'));
-  check(/\p{L}/u.test(text) && !/[\u0000-\u0008\u000b-\u001f\ufeff]/u.test(text.replaceAll('\r\n','\n'))
+  const script = read(join(dir, 'Script.md'));
+  check(speakers===undefined || (segmented && voiceId===undefined),'В режиме speakers укажите голоса только в ролях');
+  const {text,turns}=dialogue(script,speakers,settings,maxVoices);
+  if(turns.length) settings.voiceId=turns[0].settings.voiceId;
+  check(/\p{L}/u.test(text) && !/[\u0000-\u0008\u000b-\u001f\ufeff]/u.test(script.replaceAll('\r\n','\n'))
     && !/^\s*(?:#{1,6}\s|```|---$)/m.test(text), 'Нужен чистый текст Script.md без заголовков и служебных символов');
   check(muteTailMs===undefined || (segmented && muteTailMs && typeof muteTailMs==='object' && !Array.isArray(muteTailMs) &&
     Object.entries(muteTailMs).every(([key,ms])=>/^[a-f0-9]{64}$/.test(key) && typeof ms==='number' && integer(ms) && ms>0 && ms<=150)),
     'Проверьте muteTailMs');
-  const hash = sha(JSON.stringify({text, settings, ...(segmented ? {segmented,muteTailMs} : {}), endpoint: 'v1/with-timestamps'}));
-  return {text, settings, hash, segmented, muteTailMs:muteTailMs as Record<string,number>|undefined, quote: quote as Quote, approvedBudget: approvedBudget as number | undefined};
+  const hash = sha(JSON.stringify({text, settings, ...(segmented ? {segmented,muteTailMs,...(turns.length?{turns,script}: {})} : {}), endpoint: 'v1/with-timestamps'}));
+  return {text, turns, settings, hash, segmented, muteTailMs:muteTailMs as Record<string,number>|undefined, quote: quote as Quote, approvedBudget: approvedBudget as number | undefined};
 }
 type Input = ReturnType<typeof inputs>;
 
@@ -192,17 +238,23 @@ async function plan(api: Api, input: Input, previous?: Bill, confirmation?: numb
   const {quote: q, settings: s, text, approvedBudget} = input;
   const {data: models} = await api('models');
   const model = models.find((m: any) => m.model_id === s.modelId);
-  const {data: voice} = await api('voices/'+s.voiceId);
+  const voices=[];
+  for(const id of new Set(batch ? input.turns.map(t=>t.settings.voiceId).concat(s.voiceId) : [s.voiceId])) {
+    const {data:v}=await api('voices/'+id);
+    check(v.voice_id===id,'Voice ID не совпадает');
+    voices.push(v);
+  }
   const {data: sub} = await api('user/subscription');
   const before = balance(sub);
   const count = [...text].length;
   const max = sub.tier === 'free' ? model?.max_characters_request_free_user : model?.max_characters_request_subscribed_user;
   check(model?.can_do_text_to_speech && !model.requires_alpha_access && (batch ?? [count]).every(n => n <= max) &&
     model.languages.some((l: any) => l.language_id === s.language), 'Модель, язык или длина недоступны');
-  check(voice.voice_id === s.voiceId && (!voice.available_for_tiers?.length || voice.available_for_tiers.includes(sub.tier))
+  for(const voice of voices) check( (!voice.available_for_tiers?.length || voice.available_for_tiers.includes(sub.tier))
     && !voice.sharing?.disable_at_unix && (voice.category !== 'professional' ||
       voice.high_quality_base_model_ids?.includes(s.modelId)), 'Голос недоступен для выбранной модели');
-  const voiceRate = voice.sharing?.rate ?? (voice.category === 'premade' ? 1 : undefined);
+  const voiceRate=q?.voiceMultiplier;
+  check(voices.every(v=>(v.sharing?.rate ?? (v.category==='premade'?1:undefined))===voiceRate),'Проверьте множители всех голосов');
   const rates = model.model_rates;
   console.log({tier: sub.tier, before, count, voiceRate, rates});
   // The API model multiplier isn't the account's effective credits per character.
@@ -273,7 +325,7 @@ function publish(pending: string, audio: string, manifest: string, segments?:str
 
 
 // Only cut at closed sentences. Prefer intact older spans, then paragraph breaks.
-function divide(input:Input, known:string[]) {
+function splitSpeech(input:Input, known:string[], speaker?:string) {
   const {text,settings} = input;
   const sentences = [...new Intl.Segmenter(settings.language,{granularity:'sentence'}).segment(text)]
     .map(x => ({start:x.index+x.segment.length-x.segment.trimStart().length, value:x.segment.trim()}))
@@ -306,11 +358,25 @@ function divide(input:Input, known:string[]) {
     pieces.push({text:text.slice(start,end),start,end,context});
     first=best+1;
   }
-  return pieces.map((piece,i)=>({...piece,id:String(i+1).padStart(3,'0'),
-    hash:sha(JSON.stringify({text:piece.text,settings,context:piece.context,endpoint:'v1/with-timestamps'}))}));
+  return pieces.map((piece,i)=>({...piece,settings,speaker,scriptStart:piece.start,id:String(i+1).padStart(3,'0'),
+    hash:sha(JSON.stringify({text:piece.text,settings,speaker,context:piece.context,endpoint:'v1/with-timestamps'}))}));
 }
 
-type Piece = ReturnType<typeof divide>[number];
+type Piece = ReturnType<typeof splitSpeech>[number];
+function divide(input:Input, known:{speaker?:string;text:string}[]) {
+  if(!input.turns.length) return splitSpeech(input,known.map(d=>d.text));
+  const pieces:Piece[]=[];
+  for(const t of input.turns) {
+    const text=input.text.slice(t.start,t.end);
+    // A short turn remains one request even if its former text is now a prefix.
+    const previous=text.length<=3000 ? [] : known.filter(d=>d.speaker===t.speaker).map(d=>d.text);
+    for(const p of splitSpeech({...input,text,settings:t.settings},previous,t.speaker)) {
+      pieces.push({...p,id:String(pieces.length+1).padStart(3,'0'),start:t.start+p.start,end:t.start+p.end,
+        scriptStart:t.scriptStart+p.start});
+    }
+  }
+  return pieces;
+}
 const bin4 = 'node_modules/@remotion/compositor-win32-x64-msvc/ffmpeg.exe';
 function decode(path:string) {
   const wav=execFileSync(bin4,['-v','error','-xerror','-i',path,'-c:a','pcm_s16le','-f','wav','-'],
@@ -372,7 +438,9 @@ function assemble(work:string, file:string, input:Input, pieces:Piece[]) {
     };
     const gap=text.slice(offset,part.start);
     check(!gap.trim(),'Пропущен текст на стыке');
-    const pause=i ? Math.max(0, Math.round(rate*(gap.includes('\n')?0.45:0.28))-tail-silence(false)) : 0;
+    const target=part.speaker && i && pieces[i-1].speaker!==part.speaker
+      ? (/[?!…]$/.test(pieces[i-1].text)?0.38:0.32) : gap.includes('\n')?0.45:0.28;
+    const pause=i ? Math.max(0, Math.round(rate*target)-tail-silence(false)) : 0;
     tail=silence(true);
     const start=(cursor+pause)/rate, end=(cursor+pause+samples)/rate;
     for (const track of [original,normalized]) append(track,gap,cursor/rate,start);
@@ -383,14 +451,18 @@ function assemble(work:string, file:string, input:Input, pieces:Piece[]) {
     offset=part.end;
     cursor+=pause+samples;
     return {id:part.id,hash:part.hash,audioHash:data.audioHash,historyId:data.historyId,
+      ...(part.speaker?{speaker:part.speaker,voiceId:part.settings.voiceId,text:part.text,
+        scriptFrom:part.scriptStart,scriptTo:part.scriptStart+part.text.length}:{}),
       from:part.start,to:part.end,start,end,mutedTailMs:muted,pauseSamples:pause,samples};
   });
   for (const track of [original,normalized]) append(track,text.slice(offset),cursor/rate,cursor/rate);
   execFileSync(bin4,['-v','error','-f','s16le','-ar',hz,'-ac','1','-i','-','-c:a','libmp3lame','-y',
     '-b:a',kbps+'k','-write_xing','1','-f','mp3',file],{input:Buffer.concat(chunks),windowsHide:true,stdio:'pipe'});
-  check(decode(file).length===cursor*2,'Изменилась длина PCM при кодировании');
+  const decoded=decode(file);
+  check(decoded.length>=cursor*2 && decoded.length-cursor*2<rate*0.002,'Изменилась длина PCM при кодировании');
+  for(let j=cursor*2;j<decoded.length;j+=2) check(Math.abs(decoded.readInt16LE(j))<104,'Непредвиденный хвост MP3');
   const t=validate(file,s.outputFormat,text,original,normalized,s.language);
-  return {timing:t,joins,decodedDuration:cursor/rate};
+  return {timing:t,joins,decodedDuration:decoded.length/2/rate};
 }
 
 async function segmented(dir:string,input:Input,folder:string,audio:string,manifest:string,
@@ -410,7 +482,7 @@ async function segmented(dir:string,input:Input,folder:string,audio:string,manif
       records.set(row.id,data);
     }
   } else check(!prior.length,'Отсутствуют ранее оплаченные Segments. Восстановите из Git');
-  const pieces=divide(input,[...records.values()].map(d=>d.timing.alignment.characters.join('')));
+  const pieces=divide(input,[...records.values()].map(d=>({speaker:d.speaker,text:d.timing.alignment.characters.join('')})));
   check(!force || pieces.some(p=>p.id===force),'Нет такого сегмента');
   const run=sha(JSON.stringify([input.hash,old?.checksum,force]));
   const staged=existsSync(work)?readdirSync(work):[];
@@ -483,26 +555,51 @@ async function confirmCharge(api:Api, state:Snapshot, historyId:string, requestI
 // Explicit recovery never calls TTS. Only accept a complete, validated and independently billed response.
 async function recover(dir:string, pending:string, folder:string) {
   const api=client(), source=inputs(dir);
+  check([lock,checkpoint,...['request.json','new0','new1'].map(f=>join(pending,f))].every(f=>existsSync(f)),
+    'Нет полного оплаченного ответа и блокировки. Нужна ручная сверка без новой генерации');
   const request=JSON.parse(read(join(pending,'request.json')));
   const data=checkedEntry(join(pending,'new1'));
   const state:Snapshot=JSON.parse(read(checkpoint));
-  check(source.segmented && data.hash===request.hash && data.hash===JSON.parse(read(lock)).hash &&
-    data.started===request.started && /^\d{3,}$/.test(data.id) && state.fingerprint===api.fingerprint,
+  const job=JSON.parse(read(lock));
+  check(data.hash===request.hash && data.hash===job.hash && data.started===request.started &&
+    state.fingerprint===api.fingerprint && (!request.sourceHash || request.sourceHash===source.hash),
     'Нельзя подтвердить принадлежность операции');
   const text=data.timing.alignment.characters.join('');
-  const hash=sha(JSON.stringify({text,settings:source.settings,context:data.context,endpoint:'v1/with-timestamps'}));
-  const target=join(folder,'.narration-work',data.id);
-  check(hash===data.hash && source.text.includes(text) && !existsSync(target+'.mp3') && !existsSync(target+'.json'),
-    'Изменился сегмент или уже сохранён результат');
-  current(join(pending,'new0'),join(pending,'new1'),{...source,text,hash});
+  let target=join(folder,'Narration.mp3'), meta=join(folder,'Alignment.json');
+  if(source.segmented) {
+    check(/^\d{3,}$/.test(data.id),'Неизвестный сегмент');
+    const old=current(target,meta,source);
+    const known=(old?.entry.joins??[]).map((j:any)=>{
+      const d=checkedEntry(join(folder,'Segments',j.id+'.json'));
+      return {speaker:d.speaker,text:d.timing.alignment.characters.join('')};
+    });
+    const part=divide(source,known).find(p=>p.id===data.id);
+    check(part && part.hash===data.hash && part.text===text && isDeepStrictEqual(part.settings,data.settings),
+      'Сегмент изменился');
+    const base=join(folder,'.narration-work',data.id);
+    target=base+'.mp3';
+    meta=base+'.json';
+    check(!existsSync(target) && !existsSync(meta),'Результат уже сохранён');
+  } else {
+    check(!data.id && data.hash===source.hash && text===source.text && isDeepStrictEqual(source.settings,data.settings)
+      && current(target,meta,source)?.checksum===request.prior,'Изменился сценарий или прежний результат');
+  }
+  current(join(pending,'new0'),join(pending,'new1'),{...source,text,hash:data.hash});
   const b=data.bill;
   check(integer(b.cost) && b.cost<=b.estimate && b.cost>=Math.floor(b.count*b.rate*b.voiceRate) &&
-    b.before===state.quota-state.accountUsed && identifier(data.historyId) && identifier(data.requestId),
+    b.spent===request.estimate.spent+b.cost && b.spent<=b.budget &&
+    Object.keys(request.estimate).every(k=>k==='spent' || request.estimate[k]===b[k]) &&
+    identifier(data.historyId) && (data.requestId===null || identifier(data.requestId)),
     'Нужна сверка стоимости и остатка');
-  await confirmCharge(api,state,data.historyId,data.requestId,source.settings.modelId,b.cost);
-  publish(pending,target+'.mp3',target+'.json');
+  // A previous run may have saved the checkpoint before publishing the files.
+  const paid=b.before===state.quota-state.accountUsed+b.cost;
+  const before=paid ? {...state,used:state.used-b.cost,apiUsed:state.apiUsed-b.cost,accountUsed:state.accountUsed-b.cost} : state;
+  check(b.before===before.quota-before.accountUsed && (!paid || request.stateHash) &&
+    (!request.stateHash || request.stateHash===sha(JSON.stringify(before))), 'Сверьте финансовую точку отсчёта');
+  await confirmCharge(api,before,data.historyId,data.requestId,source.settings.modelId,b.cost);
+  publish(pending,target,meta);
   unlinkSync(lock);
-  console.log('Сохранён оплаченный сегмент',data.id);
+  console.log('Сохранён оплаченный результат',data.id??'Narration');
 }
 
 async function main() {
@@ -529,6 +626,7 @@ async function main() {
   const folder = join(dir,'Audio'), pending = join(folder,'.narration-pending');
   const audio = join(folder,'Narration.mp3'), manifest = join(folder,'Alignment.json');
   if (recovery) return recover(dir,pending,folder);
+  check(!existsSync(lock),'Незавершённое списание в студии');
   check(!existsSync(pending), 'Есть незавершённая операция. Сверьте историю и файлы перед повтором');
   const input = inputs(dir);
   const {text, settings: s, hash} = input;
@@ -547,10 +645,10 @@ async function main() {
 type Part = {id:string; context:{previous_text?:string; next_text?:string}; run:string};
 async function generate(dir:string, source:Input, folder:string, pending:string, audio:string, manifest:string,
     old:ReturnType<typeof current>, previous:Bill|undefined, dry:boolean, confirmation?:number[],
-    part?:Part & {text:string; hash:string}, batch?:number[]) {
-  const {settings:s} = source;
+    part?:Part & Piece, batch?:number[]) {
+  const s=part?.settings ?? source.settings;
   const {text,hash} = part ?? source;
-  const input = {...source,text,hash};
+  const input = {...source,text,hash,settings:s};
   const api = client();
   const snapshot = () => existsSync(checkpoint) ? read(checkpoint) : '';
   const initial = snapshot();
@@ -574,7 +672,7 @@ async function generate(dir:string, source:Input, folder:string, pending:string,
   check(isDeepStrictEqual(source,inputs(dir)) && current(audio,manifest,input)?.checksum === old?.checksum,
     'Во время проверки изменились данные проекта');
   const started = new Date().toISOString();
-  writeFileSync(join(pending,'request.json'), JSON.stringify({hash,started,estimate}), {flag:'wx',flush:true});
+  writeFileSync(join(pending,'request.json'), JSON.stringify({hash,started,estimate,sourceHash:source.hash,prior:old?.checksum,stateHash:sha(JSON.stringify(state))}), {flag:'wx',flush:true});
   const {data, headers} = await api(`text-to-speech/${s.voiceId}/with-timestamps?output_format=${s.outputFormat}`, {
     text, ...part?.context, model_id:s.modelId, language_code:s.language,
     voice_settings:{stability:s.stability, similarity_boost:s.similarityBoost},
@@ -589,7 +687,7 @@ async function generate(dir:string, source:Input, folder:string, pending:string,
   writeFileSync(staged,bytes,{flag:'wx',flush:true});
   const timing = validate(staged,s.outputFormat,text,data.alignment,data.normalized_alignment,s.language);
   const bill = {...estimate, cost: charge === null ? null : cost, spent: charge === null ? null : estimate.spent+cost};
-  const entry = {hash, settings:s, ...(part ? {id:part.id, context:part.context, run:part.run} : {}), audioHash:sha(bytes), started, elapsedMs, historyId,
+  const entry = {hash, settings:s, ...(part ? {id:part.id, speaker:part.speaker, context:part.context, run:part.run} : {}), audioHash:sha(bytes), started, elapsedMs, historyId,
     requestId:headers.get('request-id'), bill, timing};
   writeFileSync(join(pending,'new1'), JSON.stringify({...entry,checksum:sha(JSON.stringify(entry))}), {flag:'wx',flush:true});
   const expected = estimate.count * estimate.rate * estimate.voiceRate;
