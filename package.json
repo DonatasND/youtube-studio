@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "studio": "remotion studio",
+    "narration": "node System/Scripts/GenerateNarration.ts",
     "typecheck": "tsc --noEmit",
     "preview": "remotion render TechnicalTest \"System/Diagnostics/000 - Technical Test/Export/Preview.mp4\" --scale=0.5 --crf=28 --concurrency=1 --x264-preset=veryfast",
     "production": "remotion render TechnicalTest \"System/Diagnostics/000 - Technical Test/Export/Production.mp4\" --scale=1 --crf=18 --concurrency=2 --x264-preset=fast"

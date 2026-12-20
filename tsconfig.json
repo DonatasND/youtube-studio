@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "types": ["node", "react", "react-dom"]
   },
-  "include": ["Engine", "Library", "Channels", "System/Diagnostics", "remotion.config.ts"]
+  "include": ["Engine", "Library", "Channels", "System/Diagnostics", "System/Scripts/*.ts", "remotion.config.ts"]
 }

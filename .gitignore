@@ -5,6 +5,7 @@ node_modules/
 *.log
 /System/Cache/
 /System/Temp/
+**/Audio/.narration-pending/
 **/Export/**
 !**/Export/Thumbnail_Final.png
 !**/Export/Thumbnail_Final.jpg
