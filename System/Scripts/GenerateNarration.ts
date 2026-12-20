@@ -95,7 +95,7 @@ function inputs(dir: string) {
 type Input = ReturnType<typeof inputs>;
 
 type Raw = {characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[]};
-function timing(raw: Raw, duration: number) {
+function timing(raw: Raw, duration: number, silentTail:(end:number)=>boolean) {
   const {characters: chars, character_start_times_seconds: starts, character_end_times_seconds: ends} = raw;
   check(Array.isArray(chars) && chars.length && Array.isArray(starts) && Array.isArray(ends) &&
     starts.length === chars.length && ends.length === chars.length, 'Неполная разметка');
@@ -110,7 +110,8 @@ function timing(raw: Raw, duration: number) {
   }
   offsets.set(offset, chars.length);
   const delta = ends[ends.length-1] - duration;
-  check(Math.abs(delta) <= 0.1 && chars.join('').trim(), 'Длительность расходится с метками более чем на 100 мс');
+  check(chars.join('').trim() && (Math.abs(delta)<=0.1 || (delta < -0.1 && silentTail(duration+delta))),
+    'Длительность расходится с метками более чем на 100 мс');
   return {text: chars.join(''), starts, ends, offsets, delta};
 }
 
@@ -123,8 +124,18 @@ function validate(file: string, format: string, script: string, alignment: Raw, 
   check(probe.streams.length === 1 && positive(duration) && stream.codec_name === 'mp3' &&
     format === `mp3_${stream.sample_rate}_${Number(stream.bit_rate)/1000}`, 'Неверный формат MP3');
   execFileSync(bin+'ffmpeg.exe', ['-v','error','-xerror','-i',file,'-f','null','-'], {stdio:'pipe', windowsHide:true});
-  const {text, starts, ends, offsets, delta} = timing(alignment, duration);
-  const norm = timing(normalized, duration);
+  // A short, demonstrably silent PCM tail is part of the recording, not missing speech.
+  let pcm:Buffer|undefined;
+  const silentTail=(end:number)=>{
+    if(stream.channels!==1 || end<=0) return false;
+    pcm??=decode(file);
+    const rate=Number(stream.sample_rate), from=Math.floor(end*rate), samples=pcm.length/2;
+    if(samples<=from || samples-from>rate*0.45 || Math.abs(duration-samples/rate)>0.1) return false;
+    for(let i=from;i<samples;i++) if(Math.abs(pcm.readInt16LE(i*2))>8) return false;
+    return true;
+  };
+  const {text, starts, ends, offsets, delta} = timing(alignment, duration, silentTail);
+  const norm = timing(normalized, duration, silentTail);
   check(script === text, 'Разметка не соответствует Script.md');
   function span(index: number, part: string) {
     const content = part.trim();
@@ -204,7 +215,9 @@ function migrate() {
 }
 function save(state: Snapshot) {
   validateState(state);
-  writeFileSync(checkpoint+'.tmp', JSON.stringify(state), {flag:'wx',flush:true});
+  if(existsSync(checkpoint+'.tmp')) {
+    check(existsSync(lock) && read(checkpoint+'.tmp')===JSON.stringify(state),'Конфликт незавершённой финансовой записи');
+  } else writeFileSync(checkpoint+'.tmp', JSON.stringify(state), {flag:'wx',flush:true});
   renameSync(checkpoint+'.tmp',checkpoint);
 }
 async function usage(api: Api, since: number) {
@@ -669,20 +682,44 @@ async function confirmCharge(api:Api, state:Snapshot, historyId:string, requestI
   save(updated);
 }
 
-// Explicit recovery never calls TTS. Only accept a complete, validated and independently billed response.
+// Both the live call and --recover finish from the same durable receipt. No POST here.
 async function recover(dir:string, pending:string, folder:string) {
+  const receipt=join(pending,'response.json'), record=join(pending,'request.json');
+  const staged=join(pending,'new0'), manifest=join(pending,'new1');
+  const installed=join(pending,'installed.json');
+  if(existsSync(installed)) {
+    const done=checkedEntry(installed);
+    check(done.id===null || /^\d{3,}$/.test(done.id),'Неизвестная запись');
+    const base=done.id ? join(folder,'.narration-work',done.id) : join(folder,'Narration');
+    const meta=done.id ? base+'.json' : join(folder,'Alignment.json');
+    check(sha(readFileSync(base+'.mp3'))===done.audio && sha(read(meta))===done.meta &&
+      sha(read(checkpoint))===done.state,'Сверьте опубликованные материалы');
+    for(const path of [staged,manifest,receipt,join(pending,'installing'),record]) if(existsSync(path)) unlinkSync(path);
+    if(existsSync(lock)) {
+      check(sha(read(lock))===done.lock,'Изменилась блокировка');
+      unlinkSync(lock);
+    }
+    unlinkSync(installed);
+    rmdirSync(pending);
+    return;
+  }
+  if(!existsSync(lock)) {
+    if(existsSync(pending) && !readdirSync(pending).length) rmdirSync(pending);
+    check(!existsSync(pending),'Проверьте незавершённую публикацию');
+    console.log('Нет незавершённого списания');
+    return;
+  }
   const api=client(), source=inputs(dir);
-  check([lock,checkpoint,...['request.json','new0','new1'].map(f=>join(pending,f))].every(f=>existsSync(f)),
-    'Нет полного оплаченного ответа и блокировки. Нужна ручная сверка без новой генерации');
-  const request=JSON.parse(read(join(pending,'request.json')));
-  const data=checkedEntry(join(pending,'new1'));
+  check(existsSync(record) && existsSync(checkpoint),'Нет запроса для сверки');
+  const request=JSON.parse(read(record)), job=JSON.parse(read(lock));
   const state:Snapshot=JSON.parse(read(checkpoint));
-  const job=JSON.parse(read(lock));
-  check(data.hash===request.hash && data.hash===job.hash && data.started===request.started &&
-    state.fingerprint===api.fingerprint && (!request.sourceHash || request.sourceHash===source.hash),
-    'Нельзя подтвердить принадлежность операции');
-  const text=data.timing.alignment.characters.join('');
-  let target=join(folder,'Narration.mp3'), meta=join(folder,'Alignment.json');
+  check(request.hash===job.hash && state.fingerprint===api.fingerprint &&
+    (!request.sourceHash || request.sourceHash===source.hash),'Нельзя подтвердить принадлежность операции');
+  const raw=existsSync(receipt) ? checkedEntry(receipt) : undefined;
+  const legacyEntry=raw ? undefined : checkedEntry(manifest);
+  const data=raw?.entry ?? legacyEntry;
+  check(data.hash===request.hash && data.started===request.started,'Другой оплаченный ответ');
+  let target=join(folder,'Narration.mp3'), meta=join(folder,'Alignment.json'), text=source.text;
   if(source.segmented) {
     check(/^\d{3,}$/.test(data.id),'Неизвестный сегмент');
     const old=current(target,meta,source);
@@ -691,32 +728,60 @@ async function recover(dir:string, pending:string, folder:string) {
       return {speaker:d.speaker,text:d.timing.alignment.characters.join('')};
     });
     const part=divide(source,known).find(p=>p.id===data.id);
-    check(part && part.hash===data.hash && part.text===text && isDeepStrictEqual(part.settings,data.settings),
-      'Сегмент изменился');
+    check(part && part.hash===data.hash && isDeepStrictEqual(part.settings,data.settings) &&
+      isDeepStrictEqual(part.context,data.context),'Сегмент изменился');
+    text=part.text;
     const base=join(folder,'.narration-work',data.id);
     target=base+'.mp3';
     meta=base+'.json';
-    check(!existsSync(target) && !existsSync(meta),'Результат уже сохранён');
   } else {
-    check(!data.id && data.hash===source.hash && text===source.text && isDeepStrictEqual(source.settings,data.settings)
-      && current(target,meta,source)?.checksum===request.prior,'Изменился сценарий или прежний результат');
+    check(!data.id && data.hash===source.hash && isDeepStrictEqual(source.settings,data.settings),
+      'Изменился сценарий или настройки');
   }
-  current(join(pending,'new0'),join(pending,'new1'),{...source,text,hash:data.hash});
   const b=data.bill;
   check(integer(b.cost) && b.cost<=b.estimate && b.cost>=Math.floor(b.count*b.rate*b.voiceRate) &&
-    b.spent===request.estimate.spent+b.cost && b.spent<=b.budget &&
+    b.count===[...text].length && b.spent===request.estimate.spent+b.cost && b.spent<=b.budget &&
     Object.keys(request.estimate).every(k=>k==='spent' || request.estimate[k]===b[k]) &&
     identifier(data.historyId) && (data.requestId===null || identifier(data.requestId)),
     'Нужна сверка стоимости и остатка');
-  // A previous run may have saved the checkpoint before publishing the files.
   const paid=b.before===state.quota-state.accountUsed+b.cost;
   const before=paid ? {...state,used:state.used-b.cost,apiUsed:state.apiUsed-b.cost,accountUsed:state.accountUsed-b.cost} : state;
   check(b.before===before.quota-before.accountUsed && (!paid || request.stateHash) &&
     (!request.stateHash || request.stateHash===sha(JSON.stringify(before))), 'Сверьте финансовую точку отсчёта');
   await confirmCharge(api,before,data.historyId,data.requestId,source.settings.modelId,b.cost);
-  publish(pending,target,meta);
-  unlinkSync(lock);
-  console.log('Сохранён оплаченный результат',data.id??'Narration');
+  // Recreate only derived files. Never repair a conflicting copy or alter a paid recording.
+  if(raw) {
+    check(typeof raw.response?.audio_base64==='string','Неполный аудиоответ');
+    const bytes=Buffer.from(raw.response.audio_base64,'base64');
+    check(bytes.length && sha(bytes)===data.audioHash,'Повреждён ответ');
+    if(!existsSync(staged)) writeFileSync(staged,bytes,{flag:'wx',flush:true});
+    check(sha(readFileSync(staged))===data.audioHash,'Повреждено аудио');
+    const timing=validate(staged,data.settings.outputFormat,text,raw.response.alignment,
+      raw.response.normalized_alignment,data.settings.language);
+    const entry={...data,timing};
+    if(!existsSync(manifest)) writeEntry(manifest,entry);
+    check(isDeepStrictEqual(checkedEntry(manifest),entry),'Конфликт сохранённой разметки');
+  } else {
+    current(staged,manifest,{...source,text,hash:data.hash});
+  }
+  check(isDeepStrictEqual(source,inputs(dir)) && isDeepStrictEqual(JSON.parse(read(lock)),job),'Изменился проект или блокировка');
+  // Keep the receipt and staged pair until both destination files are installed.
+  const files=[target,meta], candidates=[staged,manifest];
+  if(!existsSync(join(pending,'installing'))) {
+    check(current(target,meta,source)?.checksum===request.prior,'Изменился прежний результат');
+    writeFileSync(join(pending,'installing'),'',{flag:'wx',flush:true});
+  }
+  for(const [i,file] of files.entries()){
+    const tmp=join(pending,'install'+i);
+    if(!existsSync(tmp)) copyFileSync(candidates[i],tmp);
+    check(sha(readFileSync(tmp))===sha(readFileSync(candidates[i])),'Повреждена копия при установке');
+    renameSync(tmp,file);
+  }
+  check(sha(readFileSync(target))===data.audioHash && read(meta)===read(manifest),'Ошибка публикации');
+  writeEntry(installed,{id:data.id??null,audio:data.audioHash,meta:sha(read(meta)),
+    state:sha(read(checkpoint)),lock:sha(read(lock))});
+  await recover(dir,pending,folder);
+  console.log({id:data.id,duration:checkedEntry(meta).timing.duration,spent:b.spent,remaining:b.budget-b.spent});
 }
 
 async function main() {
@@ -742,7 +807,10 @@ async function main() {
   const dir = resolve(params[1]);
   const folder = join(dir,'Audio'), pending = join(folder,'.narration-pending');
   const audio = join(folder,'Narration.mp3'), manifest = join(folder,'Alignment.json');
-  migrate();
+  if(recovery && existsSync(lock) && existsSync(checkpoint+'.tmp')) {
+    check(!existsSync(legacy) && !existsSync(legacy+'.pending') && !existsSync(legacy+'.tmp'),'Конфликт миграции');
+    validateState(JSON.parse(read(checkpoint)));
+  } else migrate();
   if (recovery) return recover(dir,pending,folder);
   check(!existsSync(lock),'Незавершённое списание в студии');
   check(!existsSync(pending), 'Есть незавершённая операция. Сверьте историю и файлы перед повтором');
@@ -799,27 +867,14 @@ async function generate(dir:string, source:Input, folder:string, pending:string,
   const elapsedMs = Date.now()-Date.parse(started);
   const historyId = headers.get('history-item-id');
   const charge = headers.get('character-cost');
-  const cost = Number(charge);
-  console.log({historyId, cost: charge === null ? null : cost});
-  const bytes = Buffer.from(data.audio_base64,'base64');
-  const staged = join(pending,'new0');
-  writeFileSync(staged,bytes,{flag:'wx',flush:true});
-  const timing = validate(staged,s.outputFormat,text,data.alignment,data.normalized_alignment,s.language);
-  const bill = {...estimate, cost: charge === null ? null : cost, spent: charge === null ? null : estimate.spent+cost};
-  const entry = {hash, settings:s, ...(part ? {id:part.id, speaker:part.speaker, context:part.context, run:part.run} : {}), audioHash:sha(bytes), started, elapsedMs, historyId,
-    requestId:headers.get('request-id'), bill, timing};
-  writeFileSync(join(pending,'new1'), JSON.stringify({...entry,checksum:sha(JSON.stringify(entry))}), {flag:'wx',flush:true});
-  const expected = estimate.count * estimate.rate * estimate.voiceRate;
-  check(charge && /^\d+$/.test(charge) && integer(cost) && bill.spent !== null &&
-    historyId && identifier(historyId),
-    'Неожиданное списание или нет подтверждения расходов');
-  check(cost >= Math.floor(expected) && cost <= estimate.estimate, 'Расхождение тарификации. Сверьте ставку');
-  await confirmCharge(api,state,historyId,headers.get('request-id'),s.modelId,cost);
-  check(isDeepStrictEqual(source,inputs(dir)) && current(audio,manifest,input)?.checksum === old?.checksum,
-    'Во время генерации изменились данные проекта');
-  publish(pending,audio,manifest);
-  unlinkSync(lock);
-  console.log({duration:timing.duration, spent:bill.spent, remaining:bill.budget-bill.spent});
+  const cost = charge && /^\d+$/.test(charge) ? Number(charge) : null;
+  const bill={...estimate,cost,spent:cost===null?null:estimate.spent+cost};
+  const entry={hash,settings:s,...(part?{id:part.id,speaker:part.speaker,context:part.context,run:part.run}:{}),
+    audioHash:typeof data?.audio_base64==='string'?sha(Buffer.from(data.audio_base64,'base64')):null,
+    started,elapsedMs,historyId,requestId:headers.get('request-id'),bill};
+  writeEntry(join(pending,'response.json'),{entry,charge,response:data});
+  console.log({historyId,cost});
+  await recover(dir,pending,folder);
 }
 
 main().catch(error => {
