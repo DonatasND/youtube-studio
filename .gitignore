@@ -12,6 +12,7 @@ node_modules/
 **/Audio/.narration-work/
 **/Audio/.narration-assembly.mp3
 **/Export/**
+!/Channels/*/Projects/*/Export/Subtitles.srt
 !**/Export/Thumbnail_Final.png
 !**/Export/Thumbnail_Final.jpg
 !**/Export/Thumbnail_Final.jpeg

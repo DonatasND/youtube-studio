@@ -784,6 +784,85 @@ async function recover(dir:string, pending:string, folder:string) {
   console.log({id:data.id,duration:checkedEntry(meta).timing.duration,spent:b.spent,remaining:b.budget-b.spent});
 }
 
+// Keep punctuation and hyphenated words from Script.md. Use absolute PCM timeline positions.
+function subtitles(text:string, track:Raw, duration:number) {
+  const {characters,character_start_times_seconds:start,character_end_times_seconds:end}=track;
+  check(characters.join('')===text && start.length===characters.length && end.length===characters.length,
+    'Сверьте текст и разметку перед записью SRT');
+  const ms=(t:number)=>Math.round(Math.min(duration,t)*1000);
+  const stamp=(t:number)=>[Math.floor(t/3600000),Math.floor(t/60000)%60,Math.floor(t/1000)%60]
+    .map(x=>String(x).padStart(2,'0')).join(':')+','+String(t%1000).padStart(3,'0');
+  const words:{value:string;from:number;to:number;line:boolean}[]=[];
+  let line=true;
+  for(let i=0;i<characters.length;){
+    if(/\s/u.test(characters[i])) {
+      if(/[\r\n]/.test(characters[i])) line=true;
+      i++;
+      continue;
+    }
+    const first=i;
+    while(i<characters.length && !/\s/u.test(characters[i])) i++;
+    words.push({value:characters.slice(first,i).join(''),from:ms(start[first]),to:ms(end[i-1]),line});
+    line=false;
+  }
+  // Prefer clause boundaries and balanced lines. Penalize isolated fragments and fast reading.
+  const penalty=(s:string)=>/[.!?…][»”"’)]*$/u.test(s)?0:/[,;:]$/.test(s)?2:
+    /(?:^|\s)(?:в|к|у|и|с|на|от|за|по|из|не|а|но|для|что|—)$/iu.test(s)?14:5;
+  const best:{cost:number;next:number;body:string;to:number}[]=[];
+  best[words.length]={cost:0,next:0,body:'',to:0};
+  for(let i=words.length-1;i>=0;i--){
+    let body='';
+    for(let j=i;j<words.length;j++){
+      const w=words[j], next=words[j+1];
+      if(j>i && (w.line || w.from-words[j-1].to>700)) break;
+      body+=(body?' ':'')+w.value;
+      const from=words[i].from;
+      if(j>i && (body.length>85 || w.to-from>6000)) break;
+      if(!best[j+1]) continue;
+      // Use up to half a second of available silence without delaying the next cue.
+      const desired=from+Math.max(1000,Math.ceil(body.length*1000/17));
+      const limit=Math.min(next?.from??ms(duration),Math.max(from+6000,w.to),w.to+500);
+      const to=Math.min(limit,Math.max(w.to,desired));
+      if(to<=from || to<w.to) continue;
+      let display=body, wrap=0;
+      if(body.length>42 && j>i){
+        wrap=Infinity;
+        for(let k=Math.max(1,body.length-43);k<=42;k++){
+          if(body[k]!==' ') continue;
+          const score=Math.abs(2*k+1-body.length)/8+penalty(body.slice(0,k))/2;
+          if(score<wrap){wrap=score;display=body.slice(0,k)+'\n'+body.slice(k+1)}
+        }
+        if(!Number.isFinite(wrap)) break;
+      }
+      const cost=best[j+1].cost+4+wrap+(next&&!next.line?penalty(body):0)
+        +Math.max(0,body.length*1000/(to-from)-17)*2+Math.max(0,1200-(to-from))/100;
+      if(!best[i] || cost<best[i].cost) best[i]={cost,next:j+1,body:display,to};
+    }
+  }
+  const cues:string[]=[], fast:number[]=[];
+  for(let i=0;i<words.length;){
+    const cue=best[i], from=words[i].from, id=cues.length+1;
+    check(cue && Number.isSafeInteger(from) && from>=0,'Проверьте границы SRT у слова '+(i+1));
+    if(cue.body.length*1000>20*(cue.to-from)) fast.push(id);
+    cues.push(id+'\n'+stamp(from)+' --> '+stamp(cue.to)+'\n'+cue.body);
+    i=cue.next;
+  }
+  check(cues.length,'Нет текста для SRT');
+  if(fast.length) console.warn('Проверьте скорость чтения SRT (>20 знаков/с):',fast);
+  return cues.join('\n\n')+'\n';
+}
+
+function exportSubtitles(dir:string, input:Input, manifest:string) {
+  const result=checkedEntry(manifest);
+  check(result.hash===input.hash,'Изменился источник SRT');
+  const srt=subtitles(input.text,result.timing.alignment,result.decodedDuration??result.timing.duration);
+  const folder=join(dir,'Export'), file=join(folder,'Subtitles.srt');
+  if(existsSync(file) && read(file)===srt) return;
+  mkdirSync(folder,{recursive:true});
+  writeFileSync(file+'.tmp',srt,{flush:true});
+  renameSync(file+'.tmp',file);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const dry = args.includes('--dry-run');
@@ -811,21 +890,28 @@ async function main() {
     check(!existsSync(legacy) && !existsSync(legacy+'.pending') && !existsSync(legacy+'.tmp'),'Конфликт миграции');
     validateState(JSON.parse(read(checkpoint)));
   } else migrate();
-  if (recovery) return recover(dir,pending,folder);
+  if (recovery) {
+    const single=existsSync(pending) && !inputs(dir).segmented;
+    await recover(dir,pending,folder);
+    if(single && existsSync(manifest)) exportSubtitles(dir,inputs(dir),manifest);
+    return;
+  }
   check(!existsSync(lock),'Незавершённое списание в студии');
   check(!existsSync(pending), 'Есть незавершённая операция. Сверьте историю и файлы перед повтором');
   const input = inputs(dir);
   const {text, settings: s, hash} = input;
   console.log({hash, dry});
   const old = current(audio, manifest, input);
-  if (input.segmented) return segmented(dir,input,folder,audio,manifest,old,dry,force,confirmation);
-  check(!force && !existsSync(join(folder,'Segments')), 'Проверьте режим segmented');
-  if (old?.hash === hash) {
-    check(!confirmation, 'Для сверки лимита используйте проект с предстоящей генерацией');
-    console.log('Валидный результат уже существует. Расход 0');
-    return;
+  if (input.segmented) {
+    await segmented(dir,input,folder,audio,manifest,old,dry,force,confirmation);
+  } else {
+    check(!force && !existsSync(join(folder,'Segments')), 'Проверьте режим segmented');
+    if (old?.hash === hash) {
+      check(!confirmation, 'Для сверки лимита используйте проект с предстоящей генерацией');
+      console.log('Валидный результат уже существует. Расход 0');
+    } else await generate(dir,input,folder,pending,audio,manifest,old,old?.bill,dry,confirmation);
   }
-  await generate(dir,input,folder,pending,audio,manifest,old,old?.bill,dry,confirmation);
+  if(!dry) exportSubtitles(dir,input,manifest);
 }
 
 type Part = {id:string; context:{previous_text?:string; next_text?:string}; run:string};
