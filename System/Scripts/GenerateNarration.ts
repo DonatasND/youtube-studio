@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {existsSync, mkdirSync, readFileSync, renameSync, rmdirSync, unlinkSync, writeFileSync} from 'node:fs';
+import {copyFileSync, readdirSync, existsSync, mkdirSync, readFileSync, renameSync, rmdirSync, unlinkSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {parseEnv, isDeepStrictEqual} from 'node:util';
 
@@ -28,8 +28,8 @@ function inputs(dir: string) {
   const n = project?.narration;
   check(n && (!project.audio || project.audio === 'Audio/Narration.mp3'), 'Проверьте narration и audio в Project.json');
   const {provider, voiceId, modelId, language, outputFormat, stability, similarityBoost,
-    quote, approvedBudget, ...extra} = n;
-  check(!Object.keys(extra).length && provider === 'elevenlabs' && identifier(voiceId) &&
+    quote, approvedBudget, segmented = false, muteTailMs, ...extra} = n;
+  check(typeof segmented === "boolean" && !Object.keys(extra).length && provider === 'elevenlabs' && identifier(voiceId) &&
     identifier(modelId) && typeof language === 'string' && /^[a-z]{2}$/.test(language) &&
     ['mp3_44100_128','mp3_44100_96','mp3_44100_64','mp3_44100_32','mp3_22050_32'].includes(outputFormat)
     && unit(stability) && unit(similarityBoost), 'Недопустимые параметры narration');
@@ -38,8 +38,11 @@ function inputs(dir: string) {
   const text = read(join(dir, 'Script.md'));
   check(/\p{L}/u.test(text) && !/[\u0000-\u0008\u000b-\u001f\ufeff]/u.test(text.replaceAll('\r\n','\n'))
     && !/^\s*(?:#{1,6}\s|```|---$)/m.test(text), 'Нужен чистый текст Script.md без заголовков и служебных символов');
-  const hash = sha(JSON.stringify({text, settings, endpoint: 'v1/with-timestamps'}));
-  return {text, settings, hash, quote: quote as Quote, approvedBudget: approvedBudget as number | undefined};
+  check(muteTailMs===undefined || (segmented && muteTailMs && typeof muteTailMs==='object' && !Array.isArray(muteTailMs) &&
+    Object.entries(muteTailMs).every(([key,ms])=>/^[a-f0-9]{64}$/.test(key) && typeof ms==='number' && integer(ms) && ms>0 && ms<=150)),
+    'Проверьте muteTailMs');
+  const hash = sha(JSON.stringify({text, settings, ...(segmented ? {segmented,muteTailMs} : {}), endpoint: 'v1/with-timestamps'}));
+  return {text, settings, hash, segmented, muteTailMs:muteTailMs as Record<string,number>|undefined, quote: quote as Quote, approvedBudget: approvedBudget as number | undefined};
 }
 type Input = ReturnType<typeof inputs>;
 
@@ -185,7 +188,7 @@ async function settle(api: Api, state: Snapshot, cost: number) {
   throw new Stop('Баланс не обновился. Сверьте списание вручную');
 }
 
-async function plan(api: Api, input: Input, previous?: Bill, confirmation?: number[]) {
+async function plan(api: Api, input: Input, previous?: Bill, confirmation?: number[], batch?: number[]) {
   const {quote: q, settings: s, text, approvedBudget} = input;
   const {data: models} = await api('models');
   const model = models.find((m: any) => m.model_id === s.modelId);
@@ -194,7 +197,7 @@ async function plan(api: Api, input: Input, previous?: Bill, confirmation?: numb
   const before = balance(sub);
   const count = [...text].length;
   const max = sub.tier === 'free' ? model?.max_characters_request_free_user : model?.max_characters_request_subscribed_user;
-  check(model?.can_do_text_to_speech && !model.requires_alpha_access && count <= max &&
+  check(model?.can_do_text_to_speech && !model.requires_alpha_access && (batch ?? [count]).every(n => n <= max) &&
     model.languages.some((l: any) => l.language_id === s.language), 'Модель, язык или длина недоступны');
   check(voice.voice_id === s.voiceId && (!voice.available_for_tiers?.length || voice.available_for_tiers.includes(sub.tier))
     && !voice.sharing?.disable_at_unix && (voice.category !== 'professional' ||
@@ -208,7 +211,7 @@ async function plan(api: Api, input: Input, previous?: Bill, confirmation?: numb
     q.modelMultiplier === rates?.character_cost_multiplier && rates.cost_discount_multiplier === 1,
     'Нет подтверждения тарификации или изменились условия');
   check(sub.can_extend_character_limit === false && ['active','free'].includes(sub.status), 'Проверьте подписку и перерасход');
-  const estimate = Math.ceil(count * q.creditsPerCharacter * voiceRate);
+  const estimate = (batch ?? [count]).reduce((sum,n) => sum + Math.ceil(n*q.creditsPerCharacter*voiceRate),0);
   const base = previous?.base ?? estimate;
   const reserve = Math.ceil(base / 5);
   const budget = approvedBudget ?? previous?.budget ?? base + reserve;
@@ -235,12 +238,12 @@ function current(audio: string, manifest: string, input: Input) {
     check(isDeepStrictEqual(t, validate(audio, input.settings.outputFormat, input.text,
       t.alignment, t.normalized_alignment, input.settings.language)), 'Не пройдена проверка сохранённой разметки');
   }
-  return {hash: entry.hash as string, bill: b as Bill, checksum};
+  return {hash: entry.hash as string, bill: b as Bill, checksum, entry};
 }
 
 // Publish the manifest last. The exclusive pending directory also survives process termination.
-function publish(pending: string, audio: string, manifest: string) {
-  const files = [audio, manifest];
+function publish(pending: string, audio: string, manifest: string, segments?:string) {
+  const files = segments ? [audio,manifest,segments] : [audio,manifest];
   const moved: string[] = [], installed: string[] = [];
   try {
     for (const [i,file] of files.entries()) {
@@ -256,16 +259,264 @@ function publish(pending: string, audio: string, manifest: string) {
     for (const file of moved) renameSync(join(pending,'old'+files.indexOf(file)),file);
     throw error;
   }
-  for (const file of moved) unlinkSync(join(pending,'old'+files.indexOf(file)));
+  for (const file of moved) {
+    const prev=join(pending,'old'+files.indexOf(file));
+    if(file===segments) {
+      const backup=join('System/Temp/ElevenLabs','Previous-'+Date.now());
+      mkdirSync('System/Temp/ElevenLabs',{recursive:true});
+      renameSync(prev,backup);
+    } else unlinkSync(prev);
+  }
   unlinkSync(join(pending,'request.json'));
   rmdirSync(pending);
+}
+
+
+// Only cut at closed sentences. Prefer intact older spans, then paragraph breaks.
+function divide(input:Input, known:string[]) {
+  const {text,settings} = input;
+  const sentences = [...new Intl.Segmenter(settings.language,{granularity:'sentence'}).segment(text)]
+    .map(x => ({start:x.index+x.segment.length-x.segment.trimStart().length, value:x.segment.trim()}))
+    .filter(x => x.value);
+  const ends = sentences.map(x=>x.start+x.value.length);
+  const pieces: {text:string; start:number; end:number; context:Part['context']}[] = [];
+  for (let first=0; first<sentences.length;) {
+    const start = sentences[first].start;
+    let best = first, score = Infinity;
+    for (let i=first;i<sentences.length;i++) {
+      const end = ends[i], last = i===sentences.length-1;
+      if (!last && !/[.!?…][»"'”’)]*$/u.test(sentences[i].value)) continue;
+      const length = end-start;
+      if (known.includes(text.slice(start,end))) { best=i; break; }
+      const gap = text.slice(end,sentences[i+1]?.start);
+      const nextKnown = !last && known.some(t=>text.startsWith(t,sentences[i+1].start));
+      const rank = Math.abs(length-2200) + (length<1500||length>3000 ? 1400 : 0)
+        + (!last && text.length-end<1200 ? 1800 : 0)
+        - (last ? 1200 : /\n\s*\n/.test(gap) ? 1200 : gap.includes('\n') ? 800 : 0);
+      if (nextKnown || rank<score) {best=i;score=rank;}
+      if (nextKnown || length>3200) break;
+    }
+    const end = ends[best];
+    const context: Part['context'] = {};
+    if (settings.modelId==='eleven_v4_turbo') {
+      const prev=sentences[first-1]?.value, next=sentences[best+1]?.value;
+      if (prev && prev.length<=500) context.previous_text=prev;
+      if (next && next.length<=500) context.next_text=next;
+    }
+    pieces.push({text:text.slice(start,end),start,end,context});
+    first=best+1;
+  }
+  return pieces.map((piece,i)=>({...piece,id:String(i+1).padStart(3,'0'),
+    hash:sha(JSON.stringify({text:piece.text,settings,context:piece.context,endpoint:'v1/with-timestamps'}))}));
+}
+
+type Piece = ReturnType<typeof divide>[number];
+const bin4 = 'node_modules/@remotion/compositor-win32-x64-msvc/ffmpeg.exe';
+function decode(path:string) {
+  const wav=execFileSync(bin4,['-v','error','-xerror','-i',path,'-c:a','pcm_s16le','-f','wav','-'],
+    {maxBuffer:512*1024*1024,windowsHide:true,stdio:'pipe'});
+  for(let i=12;i+8<=wav.length;) {
+    if(wav.toString('ascii',i,i+4)==='data') return wav.subarray(i+8);
+    const n=wav.readUInt32LE(i+4);
+    i+=8+n+(n%2);
+  }
+  throw new Stop('Нет PCM в потоке WAV');
+}
+const rawTrack = ():Raw => ({characters:[],character_start_times_seconds:[],character_end_times_seconds:[]});
+function append(track:Raw, source:Raw|string, start:number, end:number) {
+  const gap = typeof source==='string';
+  const chars = gap ? [...source] : source.characters;
+  chars.forEach((c,i)=>{
+    track.characters.push(c);
+    track.character_start_times_seconds.push(gap ? start+(end-start)*i/chars.length :
+      Math.min(end,start+source.character_start_times_seconds[i]));
+    track.character_end_times_seconds.push(gap ? start+(end-start)*(i+1)/chars.length :
+      Math.min(end,start+source.character_end_times_seconds[i]));
+  });
+}
+
+function checkedEntry(path:string) {
+  const {checksum,...data}=JSON.parse(read(path));
+  check(checksum===sha(JSON.stringify(data)), 'Повреждены метаданные сегмента. Восстановите из Git');
+  return data;
+}
+function writeEntry(path:string, data:object) {
+  writeFileSync(path,JSON.stringify({...data,checksum:sha(JSON.stringify(data))}),{flag:'wx',flush:true});
+}
+
+// Count decoded samples, not MP3 frame durations. Keep all speech and add only missing silence.
+function assemble(work:string, file:string, input:Input, pieces:Piece[]) {
+  const {settings:s,text} = input;
+  const [,hz,kbps] = s.outputFormat.split('_');
+  const rate=Number(hz), chunks:Buffer[]=[];
+  const original=rawTrack(), normalized=rawTrack();
+  let cursor=0, offset=0, tail=0;
+  const joins=pieces.map((part,i)=>{
+    const base=join(work,part.id), data=checkedEntry(base+'.json');
+    const pcm=decode(base+'.mp3'), samples=pcm.length/2;
+    check(data.hash===part.hash && data.timing.channels===1 && samples>0,'Проверьте сегмент '+part.id);
+    // Only an explicitly reviewed recording may have context leakage after the last word.
+    const muted=input.muteTailMs?.[data.audioHash] ?? 0;
+    if (muted) {
+      const cut=samples-Math.round(muted*rate/1000);
+      for(let n=cut-Math.round(rate*0.08);n<=cut;n++)
+        check(n>=0 && Math.abs(pcm.readInt16LE(n*2))<104,'Нет подтверждённой тишины перед хвостом');
+      pcm.fill(0,cut*2);
+    }
+    check(Math.abs(pcm.readInt16LE(0))<512 && Math.abs(pcm.readInt16LE(pcm.length-2))<512,
+      'Резкая граница аудио. Прослушайте начало и конец сегмента '+part.id);
+    const silence = (reverse:boolean) => {
+      let n=0;
+      while(n<samples && Math.abs(pcm.readInt16LE(2*(reverse?samples-1-n:n)))<104) n++;
+      return n;
+    };
+    const gap=text.slice(offset,part.start);
+    check(!gap.trim(),'Пропущен текст на стыке');
+    const pause=i ? Math.max(0, Math.round(rate*(gap.includes('\n')?0.45:0.28))-tail-silence(false)) : 0;
+    tail=silence(true);
+    const start=(cursor+pause)/rate, end=(cursor+pause+samples)/rate;
+    for (const track of [original,normalized]) append(track,gap,cursor/rate,start);
+    append(original,data.timing.alignment,start,end);
+    append(normalized,data.timing.normalized_alignment,start,end);
+    if(pause) chunks.push(Buffer.alloc(pause*2));
+    chunks.push(pcm);
+    offset=part.end;
+    cursor+=pause+samples;
+    return {id:part.id,hash:part.hash,audioHash:data.audioHash,historyId:data.historyId,
+      from:part.start,to:part.end,start,end,mutedTailMs:muted,pauseSamples:pause,samples};
+  });
+  for (const track of [original,normalized]) append(track,text.slice(offset),cursor/rate,cursor/rate);
+  execFileSync(bin4,['-v','error','-f','s16le','-ar',hz,'-ac','1','-i','-','-c:a','libmp3lame','-y',
+    '-b:a',kbps+'k','-write_xing','1','-f','mp3',file],{input:Buffer.concat(chunks),windowsHide:true,stdio:'pipe'});
+  check(decode(file).length===cursor*2,'Изменилась длина PCM при кодировании');
+  const t=validate(file,s.outputFormat,text,original,normalized,s.language);
+  return {timing:t,joins,decodedDuration:cursor/rate};
+}
+
+async function segmented(dir:string,input:Input,folder:string,audio:string,manifest:string,
+    old:ReturnType<typeof current>,dry:boolean,force?:string,confirmation?:number[]) {
+  const library=join(folder,'Segments'),work=join(folder,'.narration-work'),pending=join(folder,'.narration-pending');
+  const prior = old?.entry.joins ?? [];
+  const records = new Map<string,ReturnType<typeof checkedEntry>>();
+  if (existsSync(library)) {
+    const names=readdirSync(library);
+    check(names.length===prior.length*2,'Неполный набор Segments. Восстановите файлы из Git');
+    for(const row of prior) {
+      const base=join(library,row.id),data=checkedEntry(base+'.json');
+      check(data.hash===row.hash && data.audioHash===row.audioHash && data.id===row.id,'Несогласованные метаданные');
+      if(sha(readFileSync(base+'.mp3'))!==row.audioHash) {
+        check(force===row.id,'Повреждение '+row.id+'. Восстановите из Git или явно укажите --regenerate '+row.id);
+      }
+      records.set(row.id,data);
+    }
+  } else check(!prior.length,'Отсутствуют ранее оплаченные Segments. Восстановите из Git');
+  const pieces=divide(input,[...records.values()].map(d=>d.timing.alignment.characters.join('')));
+  check(!force || pieces.some(p=>p.id===force),'Нет такого сегмента');
+  const run=sha(JSON.stringify([input.hash,old?.checksum,force]));
+  const staged=existsSync(work)?readdirSync(work):[];
+  const files=pieces.flatMap(p=>[p.id+'.json',p.id+'.mp3']);
+  check(staged.every(f=>files.includes(f)), 'Проверьте незавершённую сборку');
+  let bill=old?.bill;
+  const jobs=pieces.map(p=>{
+    const match=[...records.entries()].find(([,d])=>d.hash===p.hash);
+    if(match) records.delete(match[0]);
+    const reuse=p.id===force?undefined:match;
+    const base=join(work,p.id);
+    const ready=current(base+'.mp3',base+'.json',{...input,text:p.text,hash:p.hash});
+    if (ready) {
+      check(ready.hash===p.hash && (ready.entry.run===run || ready.entry.historyId===reuse?.[1].historyId),'Возобновите с прежним текстом, настройками и флагами');
+      if(!bill || bill.spent<ready.bill.spent) bill=ready.bill;
+    }
+    console.log(p.id,[...p.text].length,ready?'готов':reuse?'повторное использование':'генерация');
+    return {p,reuse,ready};
+  });
+  if (!force && old?.hash===input.hash && !staged.length && jobs.every(j=>j.reuse)) {
+    console.log('Валидный результат уже существует. Расход 0');
+    return;
+  }
+  const counts=jobs.filter(j=>!j.ready&&!j.reuse).map(j=>[...j.p.text].length);
+  if(counts.length) {
+    const preview=await generate(dir,input,folder,pending,audio,manifest,old,bill,true,confirmation,undefined,counts);
+    if(!bill && preview) bill={...preview,spent:0};
+  }
+  if(dry) return;
+  check(bill,'Нет подтверждённого бюджета');
+  mkdirSync(work,{recursive:true});
+  for(const {p,reuse,ready} of jobs) {
+    if(ready) continue;
+    const base=join(work,p.id);
+    if(reuse) {
+      const [id,data]=reuse;
+      copyFileSync(join(library,id+'.mp3'),base+'.mp3');
+      if(id===p.id) copyFileSync(join(library,id+'.json'),base+'.json');
+      else writeEntry(base+'.json',{...data,id:p.id});
+    } else {
+      await generate(dir,input,folder,pending,base+'.mp3',base+'.json',undefined,bill,false,undefined,{...p,run});
+      bill=checkedEntry(base+'.json').bill;
+    }
+  }
+  check(isDeepStrictEqual(input,inputs(dir)) && current(audio,manifest,input)?.checksum===old?.checksum,
+    'Во время сборки изменились исходники');
+  const tmp=join(folder,'.narration-assembly.mp3');
+  const result=assemble(work,tmp,input,pieces);
+  mkdirSync(pending);
+  writeFileSync(join(pending,'request.json'),JSON.stringify({run}),{flag:'wx'});
+  renameSync(tmp,join(pending,'new0'));
+  writeEntry(join(pending,'new1'),{hash:input.hash,settings:input.settings,bill,
+    audioHash:sha(readFileSync(join(pending,'new0'))),...result});
+  renameSync(work,join(pending,'new2'));
+  publish(pending,audio,manifest,library);
+  console.log({spent:bill!.spent,duration:result.decodedDuration,joins:result.joins});
+}
+
+async function confirmCharge(api:Api, state:Snapshot, historyId:string, requestId:string|null, model:string, cost:number) {
+  const {data:h}=await api('history/'+historyId);
+  // History counters may start at a stale value. Require identity, delta and live account reconciliation.
+  check(h.history_item_id===historyId && h.model_id===model &&
+    (requestId ? h.request_id===requestId : h.character_count_change_from===state.accountUsed) &&
+    h.character_count_change_to-h.character_count_change_from===cost,'История не подтверждает списание');
+  const {after,updated}=await settle(api,state,cost);
+  console.log({after,estimatedKeyRemaining:updated.limit-updated.used});
+  save(updated);
+}
+
+// Explicit recovery never calls TTS. Only accept a complete, validated and independently billed response.
+async function recover(dir:string, pending:string, folder:string) {
+  const api=client(), source=inputs(dir);
+  const request=JSON.parse(read(join(pending,'request.json')));
+  const data=checkedEntry(join(pending,'new1'));
+  const state:Snapshot=JSON.parse(read(checkpoint));
+  check(source.segmented && data.hash===request.hash && data.hash===JSON.parse(read(lock)).hash &&
+    data.started===request.started && /^\d{3,}$/.test(data.id) && state.fingerprint===api.fingerprint,
+    'Нельзя подтвердить принадлежность операции');
+  const text=data.timing.alignment.characters.join('');
+  const hash=sha(JSON.stringify({text,settings:source.settings,context:data.context,endpoint:'v1/with-timestamps'}));
+  const target=join(folder,'.narration-work',data.id);
+  check(hash===data.hash && source.text.includes(text) && !existsSync(target+'.mp3') && !existsSync(target+'.json'),
+    'Изменился сегмент или уже сохранён результат');
+  current(join(pending,'new0'),join(pending,'new1'),{...source,text,hash});
+  const b=data.bill;
+  check(integer(b.cost) && b.cost<=b.estimate && b.cost>=Math.floor(b.count*b.rate*b.voiceRate) &&
+    b.before===state.quota-state.accountUsed && identifier(data.historyId) && identifier(data.requestId),
+    'Нужна сверка стоимости и остатка');
+  await confirmCharge(api,state,data.historyId,data.requestId,source.settings.modelId,b.cost);
+  publish(pending,target+'.mp3',target+'.json');
+  unlinkSync(lock);
+  console.log('Сохранён оплаченный сегмент',data.id);
 }
 
 async function main() {
   const args = process.argv.slice(2);
   const dry = args.includes('--dry-run');
   check(args.filter(x => x === '--dry-run').length <= 1, 'Повтор флага --dry-run');
-  const params = args.filter(x => x !== '--dry-run');
+  const recovery=args.length===3 && args[2]==='--recover';
+  const params = args.filter(x => x !== '--dry-run' && !(recovery && x==='--recover'));
+  let force: string|undefined;
+  if (params.length === 4 && params[2] === '--regenerate') {
+    force = params[3];
+    check(/^\d{3,}$/.test(force), 'Укажите номер сегмента, например 002');
+    params.splice(2);
+  }
   let confirmation: number[] | undefined;
   if (dry && params.length === 6 && params[2] === '--confirm-limit' && params[4] === '--used') {
     check(/^\d+$/.test(params[3]) && /^\d+$/.test(params[5]), 'Нужны целые кредиты');
@@ -277,23 +528,36 @@ async function main() {
   const dir = resolve(params[1]);
   const folder = join(dir,'Audio'), pending = join(folder,'.narration-pending');
   const audio = join(folder,'Narration.mp3'), manifest = join(folder,'Alignment.json');
+  if (recovery) return recover(dir,pending,folder);
   check(!existsSync(pending), 'Есть незавершённая операция. Сверьте историю и файлы перед повтором');
   const input = inputs(dir);
   const {text, settings: s, hash} = input;
   console.log({hash, dry});
   const old = current(audio, manifest, input);
+  if (input.segmented) return segmented(dir,input,folder,audio,manifest,old,dry,force,confirmation);
+  check(!force && !existsSync(join(folder,'Segments')), 'Проверьте режим segmented');
   if (old?.hash === hash) {
     check(!confirmation, 'Для сверки лимита используйте проект с предстоящей генерацией');
     console.log('Валидный результат уже существует. Расход 0');
     return;
   }
+  await generate(dir,input,folder,pending,audio,manifest,old,old?.bill,dry,confirmation);
+}
+
+type Part = {id:string; context:{previous_text?:string; next_text?:string}; run:string};
+async function generate(dir:string, source:Input, folder:string, pending:string, audio:string, manifest:string,
+    old:ReturnType<typeof current>, previous:Bill|undefined, dry:boolean, confirmation?:number[],
+    part?:Part & {text:string; hash:string}, batch?:number[]) {
+  const {settings:s} = source;
+  const {text,hash} = part ?? source;
+  const input = {...source,text,hash};
   const api = client();
   const snapshot = () => existsSync(checkpoint) ? read(checkpoint) : '';
   const initial = snapshot();
-  const {state,estimate} = await plan(api, input, old?.bill,confirmation);
+  const {state,estimate} = await plan(api, input, previous,confirmation,batch);
   check(['ffmpeg','ffprobe'].every(name => existsSync('node_modules/@remotion/compositor-win32-x64-msvc/'+name+'.exe')),
     'Нет комплектных FFmpeg и FFprobe');
-  if (dry && !confirmation) return;
+  if (dry && !confirmation) return estimate;
   mkdirSync('System/Cache',{recursive:true});
   writeFileSync(lock,JSON.stringify({hash,at:new Date().toISOString()}),{flag:'wx',flush:true});
   if (initial !== snapshot()) {
@@ -307,12 +571,12 @@ async function main() {
   }
   mkdirSync(folder,{recursive:true});
   mkdirSync(pending);
-  check(isDeepStrictEqual(input,inputs(dir)) && current(audio,manifest,input)?.checksum === old?.checksum,
+  check(isDeepStrictEqual(source,inputs(dir)) && current(audio,manifest,input)?.checksum === old?.checksum,
     'Во время проверки изменились данные проекта');
   const started = new Date().toISOString();
   writeFileSync(join(pending,'request.json'), JSON.stringify({hash,started,estimate}), {flag:'wx',flush:true});
   const {data, headers} = await api(`text-to-speech/${s.voiceId}/with-timestamps?output_format=${s.outputFormat}`, {
-    text, model_id:s.modelId, language_code:s.language,
+    text, ...part?.context, model_id:s.modelId, language_code:s.language,
     voice_settings:{stability:s.stability, similarity_boost:s.similarityBoost},
   });
   const elapsedMs = Date.now()-Date.parse(started);
@@ -325,22 +589,16 @@ async function main() {
   writeFileSync(staged,bytes,{flag:'wx',flush:true});
   const timing = validate(staged,s.outputFormat,text,data.alignment,data.normalized_alignment,s.language);
   const bill = {...estimate, cost: charge === null ? null : cost, spent: charge === null ? null : estimate.spent+cost};
-  const entry = {hash, settings:s, audioHash:sha(bytes), started, elapsedMs, historyId,
+  const entry = {hash, settings:s, ...(part ? {id:part.id, context:part.context, run:part.run} : {}), audioHash:sha(bytes), started, elapsedMs, historyId,
     requestId:headers.get('request-id'), bill, timing};
   writeFileSync(join(pending,'new1'), JSON.stringify({...entry,checksum:sha(JSON.stringify(entry))}), {flag:'wx',flush:true});
   const expected = estimate.count * estimate.rate * estimate.voiceRate;
   check(charge && /^\d+$/.test(charge) && integer(cost) && bill.spent !== null &&
     historyId && identifier(historyId),
     'Неожиданное списание или нет подтверждения расходов');
-  const {data: h} = await api('history/'+historyId);
-  check(h.history_item_id === historyId && h.model_id === s.modelId &&
-    h.character_count_change_from === state.accountUsed &&
-    h.character_count_change_to - h.character_count_change_from === cost, 'История не подтверждает списание');
-  const {after,updated} = await settle(api,state,cost);
-  console.log({after,estimatedKeyRemaining:updated.limit-updated.used});
-  save(updated);
+  await confirmCharge(api,state,historyId,headers.get('request-id'),s.modelId,cost);
   check(cost >= Math.floor(expected) && cost <= estimate.estimate, 'Расхождение тарификации. Сверьте ставку');
-  check(isDeepStrictEqual(input,inputs(dir)) && current(audio,manifest,input)?.checksum === old?.checksum,
+  check(isDeepStrictEqual(source,inputs(dir)) && current(audio,manifest,input)?.checksum === old?.checksum,
     'Во время генерации изменились данные проекта');
   publish(pending,audio,manifest);
   unlinkSync(lock);
