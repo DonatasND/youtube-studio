@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {execFileSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
 import {copyFileSync, readdirSync, existsSync, mkdirSync, readFileSync, renameSync, rmdirSync, unlinkSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {parseEnv, isDeepStrictEqual} from 'node:util';
@@ -71,7 +71,8 @@ function inputs(dir: string) {
   const n = project?.narration;
   check(n && (!project.audio || project.audio === 'Audio/Narration.mp3'), 'Проверьте narration и audio в Project.json');
   const {provider, voiceId, modelId, language, outputFormat, stability, similarityBoost,
-    quote, approvedBudget, speakers, maxVoices=5, segmented = speakers!==undefined, muteTailMs, ...extra} = n;
+    quote, approvedBudget, speakers, maxVoices=5, segmented = speakers!==undefined, mastering, muteTailMs, ...extra} = n;
+  check(mastering===undefined || (segmented && typeof mastering==='boolean'),'mastering требует сегментную сборку');
   check(typeof segmented === "boolean" && !Object.keys(extra).length && provider === 'elevenlabs' && (identifier(voiceId) || (voiceId===undefined && speakers!==undefined && segmented)) &&
     identifier(modelId) && typeof language === 'string' && /^[a-z]{2}$/.test(language) &&
     ['mp3_44100_128','mp3_44100_96','mp3_44100_64','mp3_44100_32','mp3_22050_32'].includes(outputFormat)
@@ -88,7 +89,8 @@ function inputs(dir: string) {
     Object.entries(muteTailMs).every(([key,ms])=>/^[a-f0-9]{64}$/.test(key) && typeof ms==='number' && integer(ms) && ms>0 && ms<=150)),
     'Проверьте muteTailMs');
   const hash = sha(JSON.stringify({text, settings, ...(segmented ? {segmented,muteTailMs,...(turns.length?{turns,script}: {})} : {}), endpoint: 'v1/with-timestamps'}));
-  return {text, turns, settings, hash, segmented, muteTailMs:muteTailMs as Record<string,number>|undefined, quote: quote as Quote, approvedBudget: approvedBudget as number | undefined};
+  return {text, turns, settings, hash, segmented, mastering:mastering as boolean|undefined,
+    muteTailMs:muteTailMs as Record<string,number>|undefined, quote: quote as Quote, approvedBudget: approvedBudget as number | undefined};
 }
 type Input = ReturnType<typeof inputs>;
 
@@ -164,13 +166,44 @@ function balance(s: any) {
 }
 
 // One local checkpoint for the studio. Never add a history charge to a balance delta.
-const checkpoint = 'System/Cache/ElevenLabs.json';
+const checkpoint = 'System/ElevenLabs.json';
+const legacy = 'System/Cache/ElevenLabs.json';
 const lock = checkpoint+'.pending';
 type Snapshot = {
   fingerprint: string; tier: string; reset: number; quota: number; limit: number;
   used: number; accountUsed: number; apiUsed: number; since: number;
 };
+function validateState(s:Snapshot) {
+  check(s && Object.keys(s).length===9 && typeof s.fingerprint==='string' && /^[a-f0-9]{64}$/.test(s.fingerprint)
+    && identifier(s.tier) && [s.reset,s.quota,s.accountUsed,s.limit,s.used,s.since,s.apiUsed].every(integer)
+    && s.limit>0 && s.used<=s.limit && s.accountUsed<=s.quota && s.since>0 && s.reset>s.since/1000,
+    'Повреждены данные ElevenLabs. Сверьте финансовое состояние');
+}
+function migrate() {
+  check(!existsSync(legacy+'.pending') && !existsSync(legacy+'.tmp') && !existsSync(checkpoint+'.tmp'),
+    'Не завершена запись финансового состояния. Сверьте файлы ElevenLabs');
+  const old=existsSync(legacy), active=existsSync(checkpoint);
+  try {
+    if(active) validateState(JSON.parse(read(checkpoint)));
+    if(!old) return;
+    check(!existsSync(lock),'Миграция невозможна во время списания');
+    const original=read(legacy);
+    validateState(JSON.parse(original));
+    if(active) {
+      check(original===read(checkpoint),'Конфликт двух финансовых файлов ElevenLabs');
+      unlinkSync(legacy);
+    } else {
+      // Same volume: interruption leaves the complete file at one of the two paths.
+      renameSync(legacy,checkpoint);
+      check(read(checkpoint)===original,'Сверьте результат переноса ElevenLabs');
+    }
+  } catch(error) {
+    if(error instanceof Stop) throw error;
+    throw new Stop('Проверьте целостность и доступность финансовых файлов ElevenLabs');
+  }
+}
 function save(state: Snapshot) {
+  validateState(state);
   writeFileSync(checkpoint+'.tmp', JSON.stringify(state), {flag:'wx',flush:true});
   renameSync(checkpoint+'.tmp',checkpoint);
 }
@@ -220,8 +253,8 @@ async function reconcile(api: Api, sub: any, confirmation?: number[]) {
   return {...prior, accountUsed, apiUsed, used:prior.used+delta};
 }
 async function settle(api: Api, state: Snapshot, cost: number) {
-  // Subscription reads can lag behind history. Only GET is polled.
-  for (const wait of [0,5000,15000,20000,25000,30000,30000,30000]) {
+  // History alone cannot rule out concurrent spending. Poll reads only, up to 155 s.
+  for (const wait of [0,5000,...Array<number>(15).fill(10000)]) {
     if (wait) await new Promise(resolve => setTimeout(resolve,wait));
     const {data: sub} = await api('user/subscription');
     period(state,sub);
@@ -229,6 +262,9 @@ async function settle(api: Api, state: Snapshot, cost: number) {
     const delta = sub.character_count-state.accountUsed;
     if (!delta && cost) continue;
     check(delta === cost, 'Изменение баланса не совпадает со списанием');
+    const apiDelta=await usage(api,state.since)-state.apiUsed;
+    if(!apiDelta && cost) continue;
+    check(apiDelta===cost, 'Статистика API расходится со списанием');
     return {after, updated:{...state, accountUsed:sub.character_count, used:state.used+cost, apiUsed:state.apiUsed+cost}};
   }
   throw new Stop('Баланс не обновился. Сверьте списание вручную');
@@ -410,6 +446,82 @@ function writeEntry(path:string, data:object) {
   writeFileSync(path,JSON.stringify({...data,checksum:sha(JSON.stringify(data))}),{flag:'wx',flush:true});
 }
 
+// FFmpeg reports gated integrated loudness, loudness range and oversampled true peak.
+function loudness(source:Buffer|string, hz:string) {
+  const args=typeof source==='string' ? ['-i',source] : ['-f','s16le','-ar',hz,'-ac','1','-i','-'];
+  const r=spawnSync(bin4,['-hide_banner','-nostats','-xerror',...args,
+    '-af','loudnorm=I=-16:TP=-1.5:print_format=json','-f','null','-'],
+    {input:typeof source==='string'?undefined:source,windowsHide:true});
+  const match=r.stderr?.toString().match(/{[^{}]*"input_i"[^{}]*}/);
+  check(r.status===0 && match,'FFmpeg не измерил громкость');
+  const m=JSON.parse(match[0]);
+  return {lufs:Number(m.input_i),peak:Number(m.input_tp),range:Number(m.input_lra)};
+}
+
+// Constant programme gain. Only peaks above the ceiling trigger a short gain envelope.
+function protect(pcm:Buffer, rate:number, gains:Float64Array, ceiling:number) {
+  const size=Math.round(rate*0.005), count=Math.ceil(pcm.length/2/size);
+  const cap=32767*10**(ceiling/20);
+  const limit=new Float64Array(count+1).fill(1);
+  for(let i=0;i<count;i++) {
+    let peak=0;
+    for(let j=i*size;j<Math.min((i+1)*size,pcm.length/2);j++)
+      peak=Math.max(peak,Math.abs(pcm.readInt16LE(j*2))*gains[i]);
+    if(peak>cap) limit[i]=limit[i+1]=Math.min(limit[i],cap/peak);
+  }
+  // Look ahead one block, then recover smoothly over about 60 ms.
+  for(let i=1;i<=count;i++) limit[i]=Math.min(limit[i],limit[i-1]+(1-limit[i-1])/12);
+  const out=Buffer.allocUnsafe(pcm.length);
+  let min=1;
+  for(let j=0;j<pcm.length/2;j++) {
+    const i=Math.floor(j/size);
+    const k=limit[i]+(limit[i+1]-limit[i])*(j%size)/size;
+    min=Math.min(min,k);
+    out.writeInt16LE(Math.round(pcm.readInt16LE(j*2)*gains[i]*k),j*2);
+  }
+  return {out,reduction:-20*Math.log10(min)};
+}
+
+function master(pcm:Buffer,hz:string,file:string,regions:{voice:string;start:number;end:number}[],encode:(data:Buffer)=>void) {
+  const rate=Number(hz),size=Math.round(rate*0.005);
+  const before=loudness(pcm,hz);
+  check(Number.isFinite(before.lufs),'Недостаточно речи для измерения LUFS');
+  const voices=new Map<string,Buffer[]>();
+  for(const r of regions) {
+    if(!voices.has(r.voice)) voices.set(r.voice,[]);
+    voices.get(r.voice)!.push(pcm.subarray(r.start*2,r.end*2));
+  }
+  // Measure all turns of the same voice together. Avoid chasing individual lines.
+  const levels=Array.from(voices,([voice,parts])=>{
+    const data=voices.size>1?Buffer.concat(parts):pcm;
+    const lufs=voices.size===1?before.lufs:data.length>=rate*4?loudness(data,hz).lufs:null;
+    const trim=lufs!==null && Number.isFinite(lufs) ? Math.max(-2,Math.min(2,(before.lufs-lufs)*0.5)) : 0;
+    return {voice,lufs,trim};
+  });
+  const gains=new Float64Array(Math.ceil(pcm.length/2/size)).fill(1);
+  const balanced=Buffer.alloc(pcm.length);
+  for(const r of regions) {
+    const db=levels.find(l=>l.voice===r.voice)!.trim;
+    gains.fill(10**(db/20),Math.round(r.start/size),Math.round(r.end/size));
+  }
+  // Leave headroom during measurement, before the final peak guard.
+  for(let i=0;i<pcm.length/2;i++) balanced.writeInt16LE(Math.round(pcm.readInt16LE(i*2)*gains[Math.floor(i/size)]/2),i*2);
+  const integrated=voices.size===1?before.lufs:loudness(balanced,hz).lufs+20*Math.log10(2);
+  let gain=Math.abs(integrated+16)<=0.5 ? 0 : -16-integrated;
+  let ceiling=-2.2;
+  for(let pass=0;pass<3;pass++) {
+    const {out,reduction}=protect(pcm,rate,gains.map(k=>k*10**(gain/20)),ceiling);
+    encode(out);
+    const after=loudness(file,hz);
+    if(Math.abs(after.lufs+16)<=1 && after.peak<=-1.5)
+      return {version:1,before,levels,gain,ceiling,reduction,after};
+    check(Number.isFinite(after.lufs) && Number.isFinite(after.peak),'Нет метрик итогового MP3');
+    if(after.peak>-1.5) ceiling-=after.peak+1.8;
+    if(Math.abs(after.lufs+16)>1) gain+=-16-after.lufs;
+  }
+  throw new Stop('Не достигнуты LUFS или True Peak. Проверьте сохранённые сегменты без повторной оплаты');
+}
+
 // Count decoded samples, not MP3 frame durations. Keep all speech and add only missing silence.
 function assemble(work:string, file:string, input:Input, pieces:Piece[]) {
   const {settings:s,text} = input;
@@ -456,13 +568,17 @@ function assemble(work:string, file:string, input:Input, pieces:Piece[]) {
       from:part.start,to:part.end,start,end,mutedTailMs:muted,pauseSamples:pause,samples};
   });
   for (const track of [original,normalized]) append(track,text.slice(offset),cursor/rate,cursor/rate);
-  execFileSync(bin4,['-v','error','-f','s16le','-ar',hz,'-ac','1','-i','-','-c:a','libmp3lame','-y',
-    '-b:a',kbps+'k','-write_xing','1','-f','mp3',file],{input:Buffer.concat(chunks),windowsHide:true,stdio:'pipe'});
+  const encode=(data:Buffer)=>execFileSync(bin4,['-v','error','-f','s16le','-ar',hz,'-ac','1','-i','-','-c:a','libmp3lame','-y',
+    '-b:a',kbps+'k','-write_xing','1','-f','mp3',file],{input:data,windowsHide:true,stdio:'pipe'});
+  const pcm=Buffer.concat(chunks);
+  const regions=joins.map((j,i)=>({voice:pieces[i].settings.voiceId,start:Math.round(j.start*rate),end:Math.round(j.end*rate)}));
+  const mastering=input.mastering===false ? undefined : master(pcm,hz,file,regions,encode);
+  if(!mastering) encode(pcm);
   const decoded=decode(file);
   check(decoded.length>=cursor*2 && decoded.length-cursor*2<rate*0.002,'Изменилась длина PCM при кодировании');
   for(let j=cursor*2;j<decoded.length;j+=2) check(Math.abs(decoded.readInt16LE(j))<104,'Непредвиденный хвост MP3');
   const t=validate(file,s.outputFormat,text,original,normalized,s.language);
-  return {timing:t,joins,decodedDuration:decoded.length/2/rate};
+  return {timing:t,joins,decodedDuration:decoded.length/2/rate,mastering};
 }
 
 async function segmented(dir:string,input:Input,folder:string,audio:string,manifest:string,
@@ -502,7 +618,8 @@ async function segmented(dir:string,input:Input,folder:string,audio:string,manif
     console.log(p.id,[...p.text].length,ready?'готов':reuse?'повторное использование':'генерация');
     return {p,reuse,ready};
   });
-  if (!force && old?.hash===input.hash && !staged.length && jobs.every(j=>j.reuse)) {
+  const sameMix=input.mastering===undefined || input.mastering===!!old?.entry.mastering;
+  if (!force && sameMix && old?.hash===input.hash && !staged.length && jobs.every(j=>j.reuse)) {
     console.log('Валидный результат уже существует. Расход 0');
     return;
   }
@@ -625,6 +742,7 @@ async function main() {
   const dir = resolve(params[1]);
   const folder = join(dir,'Audio'), pending = join(folder,'.narration-pending');
   const audio = join(folder,'Narration.mp3'), manifest = join(folder,'Alignment.json');
+  migrate();
   if (recovery) return recover(dir,pending,folder);
   check(!existsSync(lock),'Незавершённое списание в студии');
   check(!existsSync(pending), 'Есть незавершённая операция. Сверьте историю и файлы перед повтором');
@@ -656,7 +774,6 @@ async function generate(dir:string, source:Input, folder:string, pending:string,
   check(['ffmpeg','ffprobe'].every(name => existsSync('node_modules/@remotion/compositor-win32-x64-msvc/'+name+'.exe')),
     'Нет комплектных FFmpeg и FFprobe');
   if (dry && !confirmation) return estimate;
-  mkdirSync('System/Cache',{recursive:true});
   writeFileSync(lock,JSON.stringify({hash,at:new Date().toISOString()}),{flag:'wx',flush:true});
   if (initial !== snapshot()) {
     unlinkSync(lock);
@@ -667,6 +784,8 @@ async function generate(dir:string, source:Input, folder:string, pending:string,
     unlinkSync(lock);
     return;
   }
+  // Persist any reconciled external usage before recording the recovery hash.
+  if(!isDeepStrictEqual(JSON.parse(initial),state)) save(state);
   mkdirSync(folder,{recursive:true});
   mkdirSync(pending);
   check(isDeepStrictEqual(source,inputs(dir)) && current(audio,manifest,input)?.checksum === old?.checksum,
@@ -694,8 +813,8 @@ async function generate(dir:string, source:Input, folder:string, pending:string,
   check(charge && /^\d+$/.test(charge) && integer(cost) && bill.spent !== null &&
     historyId && identifier(historyId),
     'Неожиданное списание или нет подтверждения расходов');
-  await confirmCharge(api,state,historyId,headers.get('request-id'),s.modelId,cost);
   check(cost >= Math.floor(expected) && cost <= estimate.estimate, 'Расхождение тарификации. Сверьте ставку');
+  await confirmCharge(api,state,historyId,headers.get('request-id'),s.modelId,cost);
   check(isDeepStrictEqual(source,inputs(dir)) && current(audio,manifest,input)?.checksum === old?.checksum,
     'Во время генерации изменились данные проекта');
   publish(pending,audio,manifest);

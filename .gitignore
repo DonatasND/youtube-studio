@@ -4,6 +4,9 @@ node_modules/
 *.tsbuildinfo
 *.log
 /System/Cache/
+/System/ElevenLabs.json
+/System/ElevenLabs.json.tmp
+/System/ElevenLabs.json.pending
 /System/Temp/
 **/Audio/.narration-pending/
 **/Audio/.narration-work/
