@@ -21,7 +21,7 @@ type Settings = {
 };
 type Quote = {
   tier: string; modelId: string; creditsPerCharacter: number; modelMultiplier: number;
-  voiceMultiplier: number; keyRemaining: number; confirmedAt: string;
+  voiceMultiplier: number;
 };
 function inputs(dir: string) {
   const project = JSON.parse(read(join(dir, 'Project.json')));
@@ -97,7 +97,7 @@ function client() {
   const key = existsSync('.env') && parseEnv(read('.env')).ELEVENLABS_API_KEY;
   check(key && /^[!-~]{16,}$/.test(key) && process.env.NODE_TLS_REJECT_UNAUTHORIZED !== '0' &&
     !process.env.NODE_DEBUG && !process.env.SSLKEYLOGFILE, 'Проверьте .env, ELEVENLABS_API_KEY и безопасное соединение');
-  return async (path: string, body?: object) => {
+  const api = async (path: string, body?: object) => {
     const response = await fetch('https://api.elevenlabs.io/v1/'+path, {
       method: body ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(body ? 600000 : 20000),
       headers: {'xi-api-key': key, 'Content-Type':'application/json','Cache-Control':'no-cache'},
@@ -106,6 +106,7 @@ function client() {
     check(response.ok, 'ElevenLabs HTTP '+response.status);
     return {data: await response.json(), headers: response.headers};
   };
+  return Object.assign(api, {fingerprint: sha(key)});
 }
 type Api = ReturnType<typeof client>;
 function balance(s: any) {
@@ -113,7 +114,78 @@ function balance(s: any) {
   return s.character_limit - s.character_count;
 }
 
-async function plan(api: Api, input: Input, previous?: Bill) {
+// One local checkpoint for the studio. Never add a history charge to a balance delta.
+const checkpoint = 'System/Cache/ElevenLabs.json';
+const lock = checkpoint+'.pending';
+type Snapshot = {
+  fingerprint: string; tier: string; reset: number; quota: number; limit: number;
+  used: number; accountUsed: number; apiUsed: number; since: number;
+};
+function save(state: Snapshot) {
+  writeFileSync(checkpoint+'.tmp', JSON.stringify(state), {flag:'wx',flush:true});
+  renameSync(checkpoint+'.tmp',checkpoint);
+}
+async function usage(api: Api, since: number) {
+  const end = (Math.floor(Date.now()/86400000)+1)*86400000-1000;
+  const {data} = await api('usage/character-stats?breakdown_type=all_api_keys&include_workspace_metrics=true'
+    +`&metric=credits&start_unix=${since}&end_unix=${end}`);
+  check(data.time?.[0] === since && data.time.at(-1) === end-86399000 &&
+    data.time.every((day: number,i: number) => day === since+i*86400000) && data.usage, 'Нет полной статистики API');
+  let total = 0;
+  for (const series of Object.values(data.usage)) {
+    check(Array.isArray(series) && series.length === data.time.length && series.every(integer), 'Неверная статистика API');
+    total += series.reduce((a,b) => a+b,0);
+  }
+  return total;
+}
+function period(state: Snapshot, sub: any) {
+  check(state.tier === sub.tier && state.reset === sub.next_character_count_reset_unix &&
+    state.quota === sub.character_limit && state.reset > Date.now()/1000,
+    'Изменились период, тариф или квота. Сверьте лимит и расход ключа');
+}
+async function reconcile(api: Api, sub: any, confirmation?: number[]) {
+  check(!existsSync(lock), 'Незавершённое списание в студии');
+  const prior: Snapshot | undefined = existsSync(checkpoint) ? JSON.parse(read(checkpoint)) : undefined;
+  const since = confirmation ? (Math.floor(Date.now()/86400000)-32)*86400000 : prior?.since;
+  check(since && integer(since), 'Сначала подтвердите лимит и уже использованные кредиты ключа');
+  const apiUsed = await usage(api,since);
+  const accountUsed = sub.character_count;
+  if (confirmation) {
+    const [limit,used] = confirmation;
+    const state = {fingerprint:api.fingerprint, tier:sub.tier, reset:sub.next_character_count_reset_unix,
+      quota:sub.character_limit, accountUsed, used, limit, since, apiUsed};
+    period(state,sub);
+    check(integer(limit) && limit > 0 && integer(used) && used <= limit, 'Проверьте лимит и расход');
+    if (prior && prior.fingerprint === state.fingerprint && prior.reset === state.reset) {
+      const sameWindow = prior.since === since;
+      check(used >= prior.used + Math.max(0,accountUsed-prior.accountUsed,sameWindow ? apiUsed-prior.apiUsed : 0),
+        'Нельзя уменьшить уже учтённый расход в том же периоде');
+    }
+    return state;
+  }
+  check(prior && prior.fingerprint === api.fingerprint, 'Изменился ключ');
+  period(prior,sub);
+  const delta = accountUsed-prior.accountUsed;
+  check(integer(prior.used) && integer(prior.limit) && integer(delta) && integer(apiUsed-prior.apiUsed) &&
+    apiUsed-prior.apiUsed === delta, 'Изменение баланса и статистика API не согласованы');
+  return {...prior, accountUsed, apiUsed, used:prior.used+delta};
+}
+async function settle(api: Api, state: Snapshot, cost: number) {
+  // Subscription reads can lag behind history. Only GET is polled.
+  for (const wait of [0,5000,15000,20000,25000,30000,30000,30000]) {
+    if (wait) await new Promise(resolve => setTimeout(resolve,wait));
+    const {data: sub} = await api('user/subscription');
+    period(state,sub);
+    const after = balance(sub);
+    const delta = sub.character_count-state.accountUsed;
+    if (!delta && cost) continue;
+    check(delta === cost, 'Изменение баланса не совпадает со списанием');
+    return {after, updated:{...state, accountUsed:sub.character_count, used:state.used+cost, apiUsed:state.apiUsed+cost}};
+  }
+  throw new Stop('Баланс не обновился. Сверьте списание вручную');
+}
+
+async function plan(api: Api, input: Input, previous?: Bill, confirmation?: number[]) {
   const {quote: q, settings: s, text, approvedBudget} = input;
   const {data: models} = await api('models');
   const model = models.find((m: any) => m.model_id === s.modelId);
@@ -131,27 +203,25 @@ async function plan(api: Api, input: Input, previous?: Bill) {
   const rates = model.model_rates;
   console.log({tier: sub.tier, before, count, voiceRate, rates});
   // The API model multiplier isn't the account's effective credits per character.
-  const age = Date.now() - Date.parse(q?.confirmedAt);
   check(q && q.tier === sub.tier && q.modelId === s.modelId && positive(q.creditsPerCharacter) &&
     positive(voiceRate) && q.voiceMultiplier === voiceRate && positive(q.modelMultiplier) &&
-    q.modelMultiplier === rates?.character_cost_multiplier && rates.cost_discount_multiplier === 1 &&
-    typeof q.confirmedAt === 'string' && age >= 0 && age <= 3600000,
-    'Нет свежего подтверждения тарификации или изменились условия');
+    q.modelMultiplier === rates?.character_cost_multiplier && rates.cost_discount_multiplier === 1,
+    'Нет подтверждения тарификации или изменились условия');
   check(sub.can_extend_character_limit === false && ['active','free'].includes(sub.status), 'Проверьте подписку и перерасход');
   const estimate = Math.ceil(count * q.creditsPerCharacter * voiceRate);
   const base = previous?.base ?? estimate;
   const reserve = Math.ceil(base / 5);
   const budget = approvedBudget ?? previous?.budget ?? base + reserve;
   const spent = previous?.spent ?? 0;
-  console.log({estimate, base, reserve, budget, spent, keyRemaining: q.keyRemaining});
+  const state = await reconcile(api,sub,confirmation);
+  const estimatedKeyRemaining = state.limit-state.used;
+  console.log({estimate, base, reserve, budget, spent, estimatedKeyRemaining, apiUsed:state.apiUsed, reset:state.reset});
   check(integer(estimate) && estimate > 0 && integer(budget) && estimate + spent <= budget, 'Превышен бюджет выпуска');
-  check(before >= estimate && integer(q.keyRemaining) && q.keyRemaining >= estimate, 'Недостаточно баланса или лимита ключа');
-  check(!previous || Date.parse(q.confirmedAt) > Date.parse(previous.confirmedAt),
-    'После списания обновите подтверждение остатка ключа');
-  return {before, count, estimate, base, reserve, budget, spent, tier: q.tier, rate: q.creditsPerCharacter,
-    voiceRate, confirmedAt: q.confirmedAt};
+  check(before >= estimate && integer(estimatedKeyRemaining) && estimatedKeyRemaining >= estimate, 'Недостаточно баланса или лимита ключа');
+  return {state, estimate:{before, count, estimate, base, reserve, budget, spent, tier: q.tier,
+    rate: q.creditsPerCharacter, voiceRate}};
 }
-type Bill = {base: number; spent: number; budget: number; confirmedAt: string};
+type Bill = {base: number; spent: number; budget: number};
 
 function current(audio: string, manifest: string, input: Input) {
   if (!existsSync(audio) && !existsSync(manifest)) return;
@@ -194,8 +264,15 @@ function publish(pending: string, audio: string, manifest: string) {
 async function main() {
   const args = process.argv.slice(2);
   const dry = args.includes('--dry-run');
+  check(args.filter(x => x === '--dry-run').length <= 1, 'Повтор флага --dry-run');
   const params = args.filter(x => x !== '--dry-run');
-  check(params.length === 2 && params[0] === '--project' && params[1] && args.length === 2+Number(dry),
+  let confirmation: number[] | undefined;
+  if (dry && params.length === 6 && params[2] === '--confirm-limit' && params[4] === '--used') {
+    check(/^\d+$/.test(params[3]) && /^\d+$/.test(params[5]), 'Нужны целые кредиты');
+    confirmation = [Number(params[3]),Number(params[5])];
+    params.splice(2);
+  }
+  check(params.length === 2 && params[0] === '--project' && params[1],
     'npm run narration -- --project "..." [--dry-run]');
   const dir = resolve(params[1]);
   const folder = join(dir,'Audio'), pending = join(folder,'.narration-pending');
@@ -206,14 +283,28 @@ async function main() {
   console.log({hash, dry});
   const old = current(audio, manifest, input);
   if (old?.hash === hash) {
+    check(!confirmation, 'Для сверки лимита используйте проект с предстоящей генерацией');
     console.log('Валидный результат уже существует. Расход 0');
     return;
   }
   const api = client();
-  const estimate = await plan(api, input, old?.bill);
+  const snapshot = () => existsSync(checkpoint) ? read(checkpoint) : '';
+  const initial = snapshot();
+  const {state,estimate} = await plan(api, input, old?.bill,confirmation);
   check(['ffmpeg','ffprobe'].every(name => existsSync('node_modules/@remotion/compositor-win32-x64-msvc/'+name+'.exe')),
     'Нет комплектных FFmpeg и FFprobe');
-  if (dry) return;
+  if (dry && !confirmation) return;
+  mkdirSync('System/Cache',{recursive:true});
+  writeFileSync(lock,JSON.stringify({hash,at:new Date().toISOString()}),{flag:'wx',flush:true});
+  if (initial !== snapshot()) {
+    unlinkSync(lock);
+    throw new Stop('Параллельно изменился расход ключа');
+  }
+  if (confirmation) {
+    save(state);
+    unlinkSync(lock);
+    return;
+  }
   mkdirSync(folder,{recursive:true});
   mkdirSync(pending);
   check(isDeepStrictEqual(input,inputs(dir)) && current(audio,manifest,input)?.checksum === old?.checksum,
@@ -237,20 +328,27 @@ async function main() {
   const entry = {hash, settings:s, audioHash:sha(bytes), started, elapsedMs, historyId,
     requestId:headers.get('request-id'), bill, timing};
   writeFileSync(join(pending,'new1'), JSON.stringify({...entry,checksum:sha(JSON.stringify(entry))}), {flag:'wx',flush:true});
-  check(charge && /^\d+$/.test(charge) && integer(cost) && cost <= estimate.estimate && bill.spent !== null &&
+  const expected = estimate.count * estimate.rate * estimate.voiceRate;
+  check(charge && /^\d+$/.test(charge) && integer(cost) && bill.spent !== null &&
     historyId && identifier(historyId),
     'Неожиданное списание или нет подтверждения расходов');
   const {data: h} = await api('history/'+historyId);
   check(h.history_item_id === historyId && h.model_id === s.modelId &&
+    h.character_count_change_from === state.accountUsed &&
     h.character_count_change_to - h.character_count_change_from === cost, 'История не подтверждает списание');
+  const {after,updated} = await settle(api,state,cost);
+  console.log({after,estimatedKeyRemaining:updated.limit-updated.used});
+  save(updated);
+  check(cost >= Math.floor(expected) && cost <= estimate.estimate, 'Расхождение тарификации. Сверьте ставку');
   check(isDeepStrictEqual(input,inputs(dir)) && current(audio,manifest,input)?.checksum === old?.checksum,
     'Во время генерации изменились данные проекта');
   publish(pending,audio,manifest);
+  unlinkSync(lock);
   console.log({duration:timing.duration, spent:bill.spent, remaining:bill.budget-bill.spent});
 }
 
 main().catch(error => {
   console.error(error instanceof Stop ? error.message : 'Ошибка файлов, конфигурации, сети или проверки аудио');
-  console.error('Автоповтора нет. При наличии .narration-pending проверьте списание и сохранённые материалы.');
+  console.error('Автоповтора нет. При наличии .pending или .narration-pending проверьте списание и материалы.');
   process.exitCode = 1;
 });
