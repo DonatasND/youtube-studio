@@ -181,14 +181,22 @@ const checkpoint = 'System/ElevenLabs.json';
 const legacy = 'System/Cache/ElevenLabs.json';
 const lock = checkpoint+'.pending';
 type Snapshot = {
-  fingerprint: string; tier: string; reset: number; quota: number; limit: number;
+  fingerprint: string; tier: string; reset: number; quota: number; limit: number | null;
   used: number; accountUsed: number; apiUsed: number; since: number;
 };
+type Confirmation = [limit: Snapshot['limit'], used: number];
+// Only an explicitly confirmed null means unlimited. Missing or malformed limits fail closed.
+function keyRemaining({limit,used}: Snapshot) {
+  check(integer(used) && (limit===null || (integer(limit) && limit>0 && used<=limit)),
+    'Проверьте лимит и расход ключа');
+  return limit===null ? 'Unlimited' : limit-used;
+}
 function validateState(s:Snapshot) {
   check(s && Object.keys(s).length===9 && typeof s.fingerprint==='string' && /^[a-f0-9]{64}$/.test(s.fingerprint)
-    && identifier(s.tier) && [s.reset,s.quota,s.accountUsed,s.limit,s.used,s.since,s.apiUsed].every(integer)
-    && s.limit>0 && s.used<=s.limit && s.accountUsed<=s.quota && s.since>0 && s.reset>s.since/1000,
+    && identifier(s.tier) && [s.reset,s.quota,s.accountUsed,s.since,s.apiUsed].every(integer)
+    && s.accountUsed<=s.quota && s.since>0 && s.reset>s.since/1000,
     'Повреждены данные ElevenLabs. Сверьте финансовое состояние');
+  keyRemaining(s);
 }
 function migrate() {
   check(!existsSync(legacy+'.pending') && !existsSync(legacy+'.tmp') && !existsSync(checkpoint+'.tmp'),
@@ -238,10 +246,11 @@ function period(state: Snapshot, sub: any) {
     state.quota === sub.character_limit && state.reset > Date.now()/1000,
     'Изменились период, тариф или квота. Сверьте лимит и расход ключа');
 }
-async function reconcile(api: Api, sub: any, confirmation?: number[]) {
+async function reconcile(api: Api, sub: any, confirmation?: Confirmation) {
   check(!existsSync(lock), 'Незавершённое списание в студии');
   const prior: Snapshot | undefined = existsSync(checkpoint) ? JSON.parse(read(checkpoint)) : undefined;
-  const since = confirmation ? (Math.floor(Date.now()/86400000)-32)*86400000 : prior?.since;
+  const samePeriod = prior && prior.fingerprint===api.fingerprint && prior.reset===sub.next_character_count_reset_unix;
+  const since = confirmation && !samePeriod ? (Math.floor(Date.now()/86400000)-32)*86400000 : prior?.since;
   check(since && integer(since), 'Сначала подтвердите лимит и уже использованные кредиты ключа');
   const apiUsed = await usage(api,since);
   const accountUsed = sub.character_count;
@@ -250,10 +259,9 @@ async function reconcile(api: Api, sub: any, confirmation?: number[]) {
     const state = {fingerprint:api.fingerprint, tier:sub.tier, reset:sub.next_character_count_reset_unix,
       quota:sub.character_limit, accountUsed, used, limit, since, apiUsed};
     period(state,sub);
-    check(integer(limit) && limit > 0 && integer(used) && used <= limit, 'Проверьте лимит и расход');
-    if (prior && prior.fingerprint === state.fingerprint && prior.reset === state.reset) {
-      const sameWindow = prior.since === since;
-      check(used >= prior.used + Math.max(0,accountUsed-prior.accountUsed,sameWindow ? apiUsed-prior.apiUsed : 0),
+    validateState(state);
+    if (samePeriod) {
+      check(used >= prior.used + Math.max(0,accountUsed-prior.accountUsed,apiUsed-prior.apiUsed),
         'Нельзя уменьшить уже учтённый расход в том же периоде');
     }
     return state;
@@ -261,7 +269,7 @@ async function reconcile(api: Api, sub: any, confirmation?: number[]) {
   check(prior && prior.fingerprint === api.fingerprint, 'Изменился ключ');
   period(prior,sub);
   const delta = accountUsed-prior.accountUsed;
-  check(integer(prior.used) && integer(prior.limit) && integer(delta) && integer(apiUsed-prior.apiUsed) &&
+  check(integer(prior.used) && integer(delta) && integer(apiUsed-prior.apiUsed) &&
     apiUsed-prior.apiUsed === delta, 'Изменение баланса и статистика API не согласованы');
   return {...prior, accountUsed, apiUsed, used:prior.used+delta};
 }
@@ -283,7 +291,7 @@ async function settle(api: Api, state: Snapshot, cost: number) {
   throw new Stop('Баланс не обновился. Сверьте списание вручную');
 }
 
-async function plan(api: Api, input: Input, previous?: Bill, confirmation?: number[], batch?: number[]) {
+async function plan(api: Api, input: Input, previous?: Bill, confirmation?: Confirmation, batch?: number[]) {
   const {quote: q, settings: s, text, approvedBudget} = input;
   const {data: models} = await api('models');
   const model = models.find((m: any) => m.model_id === s.modelId);
@@ -318,10 +326,11 @@ async function plan(api: Api, input: Input, previous?: Bill, confirmation?: numb
   const budget = approvedBudget ?? previous?.budget ?? base + reserve;
   const spent = previous?.spent ?? 0;
   const state = await reconcile(api,sub,confirmation);
-  const estimatedKeyRemaining = state.limit-state.used;
+  const estimatedKeyRemaining = keyRemaining(state);
   console.log({estimate, base, reserve, budget, spent, estimatedKeyRemaining, apiUsed:state.apiUsed, reset:state.reset});
   check(integer(estimate) && estimate > 0 && integer(budget) && estimate + spent <= budget, 'Превышен бюджет выпуска');
-  check(before >= estimate && integer(estimatedKeyRemaining) && estimatedKeyRemaining >= estimate, 'Недостаточно баланса или лимита ключа');
+  check(before >= estimate, 'Недостаточно баланса подписки');
+  check(estimatedKeyRemaining==='Unlimited' || estimatedKeyRemaining >= estimate, 'Недостаточно лимита ключа');
   return {state, estimate:{before, count, estimate, base, reserve, budget, spent, tier: q.tier,
     rate: q.creditsPerCharacter, voiceRate}};
 }
@@ -595,7 +604,7 @@ function assemble(work:string, file:string, input:Input, pieces:Piece[]) {
 }
 
 async function segmented(dir:string,input:Input,folder:string,audio:string,manifest:string,
-    old:ReturnType<typeof current>,dry:boolean,force?:string,confirmation?:number[]) {
+    old:ReturnType<typeof current>,dry:boolean,force?:string,confirmation?:Confirmation) {
   const library=join(folder,'Segments'),work=join(folder,'.narration-work'),pending=join(folder,'.narration-pending');
   const prior = old?.entry.joins ?? [];
   const records = new Map<string,ReturnType<typeof checkedEntry>>();
@@ -678,7 +687,7 @@ async function confirmCharge(api:Api, state:Snapshot, historyId:string, requestI
     (requestId ? h.request_id===requestId : h.character_count_change_from===state.accountUsed) &&
     h.character_count_change_to-h.character_count_change_from===cost,'История не подтверждает списание');
   const {after,updated}=await settle(api,state,cost);
-  console.log({after,estimatedKeyRemaining:updated.limit-updated.used});
+  console.log({after,estimatedKeyRemaining:keyRemaining(updated)});
   save(updated);
 }
 
@@ -875,10 +884,11 @@ async function main() {
     check(/^\d{3,}$/.test(force), 'Укажите номер сегмента, например 002');
     params.splice(2);
   }
-  let confirmation: number[] | undefined;
+  let confirmation: Confirmation | undefined;
   if (dry && params.length === 6 && params[2] === '--confirm-limit' && params[4] === '--used') {
-    check(/^\d+$/.test(params[3]) && /^\d+$/.test(params[5]), 'Нужны целые кредиты');
-    confirmation = [Number(params[3]),Number(params[5])];
+    const unlimited=params[3]==='unlimited';
+    check((unlimited || /^\d+$/.test(params[3])) && /^\d+$/.test(params[5]), 'Укажите целый лимит или unlimited и целый расход');
+    confirmation = [unlimited ? null : Number(params[3]),Number(params[5])];
     params.splice(2);
   }
   check(params.length === 2 && params[0] === '--project' && params[1],
@@ -916,7 +926,7 @@ async function main() {
 
 type Part = {id:string; context:{previous_text?:string; next_text?:string}; run:string};
 async function generate(dir:string, source:Input, folder:string, pending:string, audio:string, manifest:string,
-    old:ReturnType<typeof current>, previous:Bill|undefined, dry:boolean, confirmation?:number[],
+    old:ReturnType<typeof current>, previous:Bill|undefined, dry:boolean, confirmation?:Confirmation,
     part?:Part & Piece, batch?:number[]) {
   const s=part?.settings ?? source.settings;
   const {text,hash} = part ?? source;
