@@ -56,7 +56,7 @@ def console_checks(folder):
     checks["fps"]["value"] = "30 FPS"
     record.update(bytes=330063, times={"Рендер": 20, "Export QA": 0.6, "Всего": 21})
     # Presentation fixtures only. No rendered output or successful QA is inferred.
-    for status in ("PASS", "REVIEW", "STOP"):
+    for status, label in (("PASS", "Успешно"), ("REVIEW", "Требует проверки"), ("STOP", "Заблокировано")):
         record.update(status=status, error=record["cause"], exit=int(status == "STOP"))
         if status == "REVIEW":
             checks["BLACK"]["status"] = status
@@ -71,19 +71,19 @@ def console_checks(folder):
             with redirect_stdout(io.StringIO()) as output:
                 summary(record, folder / "state", log, True, verbose)
             text = output.getvalue()
-            require(f"[{status}] ИТОГ" in text and "Export QA <1 с" in text and
-                    (status != "REVIEW" or "Тёмные кадры — 0–1 с" in text) and
+            require(f"[{label}] ИТОГ" in text and "Export QA <1 с" in text and
+                    (status != "REVIEW" or "[Предупреждение] Тёмные кадры — 0–1 с" in text) and
                     (status != "STOP" or record["cause"] in text), "Сводка")
             if verbose:
                 require(all(label in text for label in CHECKS.values()), "Подробный режим")
             else:
-                require(text.count("[N/A]") == 1 and "Integrated LUFS" not in text and
-                        (status != "STOP" or "[STOP / NOT RUN] Параметры видео" in text), "Группы")
+                require(text.count("[Не применимо]") == 1 and "Integrated LUFS" not in text and
+                        (status != "STOP" or "[Заблокировано / Не выполнялось] Параметры видео" in text), "Группы")
             require(before == json.dumps(record), "Изменение данных при выводе")
         if status == "PASS" and sys.argv[1:] == ["--console"]:
             print("Пример сводки · тестовые данные · без рендера")
             summary(record, folder / "state", log, True)
-    print("[PASS] Прогресс, три сводки, 18 проверок, оба режима и передача ошибки QA")
+    print("[Успешно] Прогресс, три сводки, 18 проверок, оба режима и передача ошибки QA")
 
 
 def verify(project, result, status):
@@ -146,7 +146,7 @@ def repeat_failure(folder):
         text = output.getvalue()
         require("Без рендера" in text and result["cause"] in text and
                 ("Integrated LUFS" in text) == verbose, "Повторный QA")
-    print("[PASS] Повторный QA — остановка до FFprobe, сохранность журналов и файла")
+    print("[Успешно] Повторный QA — остановка до FFprobe, сохранность журналов и файла")
 
 
 def audio_fixture(folder):
@@ -218,7 +218,7 @@ registerRoot(()=> <Composition id="AudioTest" component={Film} width={640} heigh
     with final.open("r+b") as out:
         out.truncate(128)
     reject("повреждение файла", lambda: run(project, "AudioTest", True, entry=entry), "изменён")
-    print("PASS real media: TechnicalTest, AAC, QA, repeat, guards", first["sha256"])
+    print("[Успешно] Реальные медиа · TechnicalTest, AAC, QA, повтор и защита", first["sha256"])
 
 
 if __name__ == "__main__":
@@ -230,7 +230,7 @@ if __name__ == "__main__":
         if sys.argv[1:] == ["--console"]:
             sys.exit(0)
         guards(folder)
-        print("[PASS] Защита проекта, путей, параллельного запуска и мастера")
+        print("[Успешно] Защита проекта, путей, параллельного запуска и мастера")
         repeat_failure(folder)
         if sys.argv[1:] != ["--guards"]:
             try:

@@ -13,6 +13,13 @@ from pathlib import Path
 BIN = Path(__file__).resolve().parents[2] / "node_modules/@remotion/compositor-win32-x64-msvc"
 
 
+STATUS_RU = {
+    "PASS": "Успешно", "CONDITIONAL PASS": "Условно принято", "REVIEW": "Требует проверки",
+    "FAIL": "Не пройдено", "STOP": "Заблокировано", "WARNING": "Предупреждение",
+    "ERROR": "Ошибка", "RUNNING": "Выполняется", "NOT RUN": "Не выполнялось",
+    "N/A": "Не применимо", "SKIPPED": "Пропущено", "ABORTED": "Прервано",
+}
+
 CHECKS = {
     "file": "Чтение файла и контейнер MP4", "video": "Видеокодек",
     "tracks": "Аудиопотоки", "size": "Разрешение", "fps": "Частота кадров",
@@ -52,7 +59,7 @@ def check_pts(video, frames, fps, tick):
         if stamp is None or (prev is not None and stamp <= prev) or abs(stamp*tick-i/fps) > tick:
             raise ValueError(f"PTS: кадр {i}, отметка {stamp}, шаг {tick}")
         prev = stamp
-    print("PTS OK", frames)
+
 
 
 def loudness(video):
@@ -136,6 +143,7 @@ def main():
     event("duration", "STOP" if len(errors) > before else "PASS", v["duration"] + " с")
     event("pts")
     check_pts(video, frames, fps, Fraction(v["time_base"]))
+    print("PTS OK" if args.events else "PTS — " + STATUS_RU["PASS"], frames)
     event("pts", "PASS")
     event("decode")
     warnings = []
@@ -256,10 +264,15 @@ def main():
         if not (level_ok and peak_ok):
             errors.append("Громкость AAC вне профиля −16 ±1 LUFS / ≤ −1,5 dBTP")
     for item in warnings:
-        print("REVIEW", item)
+        if args.events:
+            print("REVIEW", item)
+        else:
+            kind, _, detail = item.partition(" ")
+            print(f'[{STATUS_RU["WARNING"]}]', CHECKS.get(kind, kind), detail)
     if errors:
         raise ValueError(" / ".join(errors))
-    print("QA REVIEW" if warnings else "QA PASS")
+    result = "REVIEW" if warnings else "PASS"
+    print("QA", result if args.events else STATUS_RU[result])
     print("Технические параметры совпали. Сверьте изображение, паузы и звук с планом.")
 
 

@@ -10,7 +10,7 @@ import shutil
 import time
 import traceback
 import subprocess
-from CheckExport import CHECKS, AUDIO
+from CheckExport import CHECKS, AUDIO, STATUS_RU
 import sys
 import uuid
 from datetime import datetime
@@ -92,16 +92,17 @@ def clock(seconds):
 
 
 def show(status, message):
-    line = f"[{status}] {message}"
+    label = " / ".join(STATUS_RU[part] for part in status.split(" / "))
+    line = f"[{label}] {message}"
     # Classic Windows consoles do not necessarily support ANSI escapes.
     color_status = status.split(" / ")[0]
-    if sys.stdout.isatty() and color_status in ("PASS", "STOP", "REVIEW"):
+    if sys.stdout.isatty() and color_status in ("PASS", "STOP", "REVIEW", "WARNING"):
         import ctypes
         console = ctypes.windll.kernel32
         handle = console.GetStdHandle(-11)
         info = (ctypes.c_short * 11)()
         if console.GetConsoleScreenBufferInfo(handle, ctypes.byref(info)):
-            color = {"PASS": 10, "REVIEW": 14, "STOP": 12}[color_status]
+            color = {"PASS": 10, "REVIEW": 14, "WARNING": 14, "STOP": 12}[color_status]
             console.SetConsoleTextAttribute(handle, (info[4] & ~15) | color)
             try:
                 print(line, flush=True)
@@ -237,7 +238,7 @@ def summary(record, state, log, diagnostic, verbose=False):
     errors = sum(c["status"] == "STOP" for c in checks.values())
     print("Ошибок:", max(errors, int(status == "STOP")), " Предупреждений:", len(record["warnings"]))
     for item in record["warnings"]:
-        show("REVIEW", CHECKS[item["key"]] + " — " + item["value"])
+        show("WARNING", CHECKS[item["key"]] + " — " + item["value"])
     titles = {"PASS": "Технический контроль пройден", "REVIEW": "Сверьте интервалы с замыслом",
               "STOP": "Файл не допущен к публикации"}
     show(status, "ИТОГ — " + titles[status])
@@ -399,7 +400,7 @@ if __name__ == "__main__":
     except (Exception, KeyboardInterrupt) as error:
         if not getattr(error, "reported", False):
             show("STOP", f"[1/3] Подготовка — {error or 'Прервано'}")
-            print("[2/3] Рендер и [3/3] Export QA — NOT RUN. Код завершения 1.")
+            show("NOT RUN", "[2/3] Рендер и [3/3] Export QA. Код завершения 1.")
             print("При отказе до запуска прежние журналы не обновляются.")
             print("Фильм не подтверждён. Сохраните файлы и сообщите агенту о причине остановки.")
         sys.exit(1)
