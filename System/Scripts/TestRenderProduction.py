@@ -1,0 +1,241 @@
+"""Short local tests. No production output paths and no network services."""
+import io
+import json
+from contextlib import redirect_stdout
+import math
+import msvcrt
+import shutil
+import subprocess
+import sys
+import tempfile
+import wave
+from array import array
+from pathlib import Path
+
+from RenderProduction import (AUDIO, CHECKS, GROUPS, ENTRY, PROFILE, ROOT, digest, execute, fingerprint,
+                              group_status, progress, project_for, read, require, run, safe, summary)
+
+
+def reject(label, operation, reason):
+    try:
+        with redirect_stdout(io.StringIO()):
+            operation()
+    except ValueError as exc:
+        require(reason in str(exc), f"{label}: {exc}")
+        return
+    raise AssertionError(label)
+
+
+def console_checks(folder):
+    require(progress("Rendered 75/150, time remaining: 5s", 6) ==
+            "Кадры  50% · 75/150 · 00:00:06 · осталось ≈ 5с", "Прогресс")
+    require("осталось" not in progress("Rendered 1/150, time remaining: 2m", 1)
+            and "Кодирование" in progress("Encoded 150/150", 10)
+            and progress("unknown", 1) is None, "Недостоверный прогресс")
+    # Negative CLI path before FFprobe. No media or project exports involved.
+    (folder / "Project.json").write_text('{"fps":30,"scenes":[]}')
+    log = folder / "test.log"
+    cmd = [sys.executable, "-B", "-X", "utf8", Path(__file__).with_name("CheckExport.py"),
+           folder / "Export/test.mp4", "--scale", "1", "--audio", "none", "--events"]
+    record = dict(checks={k: {"status": "NOT RUN"} for k in CHECKS}, warnings=[], times={},
+                  path="test.mp4", bytes=None, stage="Export QA")
+    with redirect_stdout(io.StringIO()):
+        code = execute(cmd, log, record)
+    require(code == 1 and record["current"] == "file" and
+            record["cause"] == "Некорректная шкала проекта" and record["cause"] in log.read_text("utf8"),
+            "Ошибка передачи причины")
+    keys = [key for group in GROUPS.values() for key in group]
+    require(sorted(keys) == sorted(CHECKS) and len(keys) == 18, "Состав групп QA")
+    checks = record["checks"]
+    for key in keys:
+        checks[key]["status"] = "PASS"
+    for key in AUDIO:
+        checks[key]["status"] = "N/A"
+    checks["duration"]["value"] = "5.000000 с"
+    checks["size"]["value"] = "1920 × 1080"
+    checks["fps"]["value"] = "30 FPS"
+    record.update(bytes=330063, times={"Рендер": 20, "Export QA": 0.6, "Всего": 21})
+    # Presentation fixtures only. No rendered output or successful QA is inferred.
+    for status in ("PASS", "REVIEW", "STOP"):
+        record.update(status=status, error=record["cause"], exit=int(status == "STOP"))
+        if status == "REVIEW":
+            checks["BLACK"]["status"] = status
+            record["warnings"] = [dict(key="BLACK", value="0–1 с")]
+        if status == "STOP":
+            checks["pts"]["status"] = status
+            checks["frames"]["status"] = "NOT RUN"
+            checks["STATIC"]["status"] = "NOT RUN"
+            require(group_status(checks, ("BLACK", "STATIC")) == "REVIEW / NOT RUN", "Пропуск")
+        before = json.dumps(record)
+        for verbose in (False, True):
+            with redirect_stdout(io.StringIO()) as output:
+                summary(record, folder / "state", log, True, verbose)
+            text = output.getvalue()
+            require(f"[{status}] ИТОГ" in text and "Export QA <1 с" in text and
+                    (status != "REVIEW" or "Тёмные кадры — 0–1 с" in text) and
+                    (status != "STOP" or record["cause"] in text), "Сводка")
+            if verbose:
+                require(all(label in text for label in CHECKS.values()), "Подробный режим")
+            else:
+                require(text.count("[N/A]") == 1 and "Integrated LUFS" not in text and
+                        (status != "STOP" or "[STOP / NOT RUN] Параметры видео" in text), "Группы")
+            require(before == json.dumps(record), "Изменение данных при выводе")
+        if status == "PASS" and sys.argv[1:] == ["--console"]:
+            print("Пример сводки · тестовые данные · без рендера")
+            summary(record, folder / "state", log, True)
+    print("[PASS] Прогресс, три сводки, 18 проверок, оба режима и передача ошибки QA")
+
+
+def verify(project, result, status):
+    export = project / "Export"
+    line = (export / "Render.log").read_text("utf8").splitlines()[-1]
+    require(result == read(export / "Render.json") == json.loads(line.split(" ", 2)[2])
+            and result["status"] == status and result["exit"] == int(status == "STOP"), "Журналы")
+
+
+def guards(folder):
+    reject("нет проекта", lambda: project_for("NoSuchChannel/999", "missing"), "Не найден")
+    reject("некорректный ID", lambda: project_for("NeZdes/999", "../x"), "Неверный ID")
+    reject("тестовый ID", lambda: project_for("NeZdes/999", "TechnicalTest"), "Неверный ID")
+    reject("выход за каталог", lambda: safe(folder / ".." / "outside"), "Недопустимый")
+    project = folder / "Guard"
+    project.mkdir()
+    shutil.copyfile(ROOT / "System/Diagnostics/000 - Technical Test/Project.json", project / "Project.json")
+    reject("несовпадение ID", lambda: run(project, "wrong"), "Неверная композиция")
+    reject("нет рендера", lambda: run(project, "TechnicalTest", True, audio="none"), "Нет подтверждённого")
+    final = project / "Export/Production.mp4"
+    with (project / "Export/Render.lock").open("r+b") as lock:
+        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        reject("параллельный запуск", lambda: run(project, "TechnicalTest", True, audio="none"), "занят")
+    final.write_bytes(b"protected")
+    reject("защита мастера", lambda: run(project, "TechnicalTest", audio="none"), "защищён")
+    require(final.read_bytes() == b"protected", "Перезапись")
+
+
+def repeat_failure(folder):
+    # Invalid scene length stops the actual repeat QA before any media process.
+    project = folder / "InvalidTimeline"
+    export = project / "Export"
+    export.mkdir(parents=True)
+    data = dict(id="BadTimeline", width=640, height=360, fps=30,
+                scenes=[dict(durationInFrames=30), dict(durationInFrames=0)])
+    (project / "Project.json").write_text(json.dumps(data))
+    final = export / "Production.mp4"
+    final.write_bytes(b"guard")
+    state = export / "Render.json"
+    identity = dict(project=str(project), composition=data["id"], inputHash=fingerprint(project, ENTRY),
+                    profile=PROFILE, audio="none", width=640, height=360, fps=30, frames=30)
+    prior = dict(identity=identity, render="OK", token="00000000-0000-0000-0000-000000000001",
+                 sha256=digest(final))
+    state.write_text(json.dumps(prior))
+    for verbose in (False, True):
+        with redirect_stdout(io.StringIO()) as output:
+            try:
+                run(project, data["id"], True, audio="none", verbose=verbose)
+            except ValueError as exc:
+                require("Некорректная шкала проекта" in str(exc), str(exc))
+            else:
+                raise AssertionError("Принята неверная шкала")
+        result = read(state)
+        verify(project, result, "STOP")
+        log = (export / "Render.log").read_text("utf8")
+        require(result["reused"] and result["times"]["Рендер"] is None and
+                result["sha256"] == digest(final) and result["identity"] == identity and
+                set(result["checks"]) == set(CHECKS) and result["checks"]["file"]["status"] == "STOP"
+                and "QA_EVENT" in log and "Traceback" in log and result["cause"] in log, "Диагностика")
+        text = output.getvalue()
+        require("Без рендера" in text and result["cause"] in text and
+                ("Integrated LUFS" in text) == verbose, "Повторный QA")
+    print("[PASS] Повторный QA — остановка до FFprobe, сохранность журналов и файла")
+
+
+def audio_fixture(folder):
+    project = folder / "AudioTest"
+    project.mkdir()
+    data = {"id": "AudioTest", "width": 640, "height": 360, "fps": 30, "scenes": [{"durationInFrames": 120}]}
+    (project / "Project.json").write_text(json.dumps(data))
+    with wave.open(str(project / "tone.wav"), "wb") as out:
+        out.setparams((2, 2, 48000, 0, "NONE", "NONE"))
+        pcm = array("h")
+        for i in range(48000 * 4):
+            value = 0 if 72000 <= i < 105600 else round(5500 * math.sin(math.tau * i / 48))
+            pcm.extend((value, value))
+        out.writeframes(pcm.tobytes())
+    return project
+
+
+def media(folder):
+    silent = folder / "Silent"
+    silent.mkdir()
+    shutil.copyfile(ROOT / "System/Diagnostics/000 - Technical Test/Project.json", silent / "Project.json")
+    result = run(silent, "TechnicalTest", audio="none")
+    verify(silent, result, "PASS")
+    require(result["checks"]["level"]["status"] == "N/A", "Немой тест")
+    require(result["qaCode"] == 0, "Silent QA")
+    bad = subprocess.run([sys.executable, "-B", "-X", "utf8", Path(__file__).with_name("CheckExport.py"),
+                          result["path"], "--scale", "1", "--audio", "aac", "--av-ms", "55"],
+                         capture_output=True, encoding="utf-8")
+    require(bad.returncode and "Аудио" in bad.stderr, "Не обнаружено отсутствие AAC")
+    project = audio_fixture(folder)
+    entry = project / "index.tsx"
+    code = """import React from 'react';
+import {registerRoot, Composition, AbsoluteFill, Html5Audio, useCurrentFrame} from 'remotion';
+const Film=()=>{
+  const frame=useCurrentFrame();
+  return <AbsoluteFill style={{backgroundColor:frame<45?'black':'#486ea0'}}>
+    <Html5Audio src={require('./tone.wav')} />
+  </AbsoluteFill>;
+};
+registerRoot(()=> <Composition id="AudioTest" component={Film} width={640} height={360}
+  fps={30} durationInFrames={120}/>);
+"""
+    # Real Remotion failure on the first frame; retry with the fault removed.
+    entry.write_text(code.replace("return <AbsoluteFill", "throw Error('TEST_ABORT'); return <AbsoluteFill"))
+    export = project / "Export"
+    final = export / "Production.mp4"
+    log = export / "Render.log"
+    reject("намеренный сбой рендера", lambda: run(project, "AudioTest", entry=entry), "Ошибка рендера")
+    stopped = read(export / "Render.json")
+    verify(project, stopped, "STOP")
+    require(stopped["checks"]["pts"]["status"] == "NOT RUN", "Пропуск QA")
+    require("TEST_ABORT" in log.read_text("utf-8", errors="replace") and not final.exists(), "Неверная причина отказа")
+    entry.write_text(code)
+    first = run(project, "AudioTest", entry=entry)
+    verify(project, first, "REVIEW")
+    require({w["key"] for w in first["warnings"]} >= {"BLACK", "STATIC", "SILENCE"}, "Интервалы")
+    require(first["qa"] == "REVIEW" and first["sha256"] == digest(final), "QA или SHA-256")
+    report = log.read_text("utf-8", errors="replace")
+    for marker in ["REVIEW BLACK", "REVIEW STATIC", "REVIEW SILENCE", "LUFS", "dBTP", "PTS OK"]:
+        require(marker in report, "Отсутствует " + marker)
+    stamp = final.stat().st_mtime_ns
+    again = run(project, "AudioTest", True, entry=entry)
+    verify(project, again, "REVIEW")
+    require(again["reused"] and again["times"]["Рендер"] is None, "Повторный QA")
+    require(again["token"] == first["token"] and final.stat().st_mtime_ns == stamp, "Повтор рендера")
+    entry.write_text(code + "\n")
+    reject("изменение исходника", lambda: run(project, "AudioTest", True, entry=entry), "защищён")
+    entry.write_text(code)
+    with final.open("r+b") as out:
+        out.truncate(128)
+    reject("повреждение файла", lambda: run(project, "AudioTest", True, entry=entry), "изменён")
+    print("PASS real media: TechnicalTest, AAC, QA, repeat, guards", first["sha256"])
+
+
+if __name__ == "__main__":
+    temp = safe(ROOT / "System/Temp")
+    temp.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=temp, prefix="film-") as work:
+        folder = Path(work)
+        console_checks(folder)
+        if sys.argv[1:] == ["--console"]:
+            sys.exit(0)
+        guards(folder)
+        print("[PASS] Защита проекта, путей, параллельного запуска и мастера")
+        repeat_failure(folder)
+        if sys.argv[1:] != ["--guards"]:
+            try:
+                media(folder)
+            except Exception:
+                for log in folder.glob("*/Export/Render.log"):
+                    print(log.parent.parent.name, log.read_text("utf-8", errors="replace")[-1400:])
+                raise

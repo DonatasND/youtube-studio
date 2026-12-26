@@ -1,6 +1,11 @@
+import {mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, readdirSync, copyFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {spawnSync, execFileSync} from 'node:child_process';
+
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {reviewedEnding, subtitles, timing, muteReviewedTail} from './GenerateNarration.ts';
+import {reviewedEnding, timing, muteReviewedTail} from './GenerateNarration.ts';
 test('150 ms tail and bounded fade at quiet edge',()=>{
   const pcm=Buffer.alloc(600);
   pcm.writeInt16LE(200,298);
@@ -36,7 +41,10 @@ for(const mark of '.?!…') test('derived ending '+mark,()=>{
   assert.deepEqual(b,a);
   assert.deepEqual(x,y);
   assert.deepEqual(x.character_end_times_seconds,[0.3,0.82,0.98]);
-  assert.equal(subtitles(a.characters.join(''),x,0.98),'1\n00:00:00,000 --> 00:00:00,980\nДа'+mark+'\n');
+  const result=timing(x,0.98,()=>false);
+  assert.equal(result.text,'Да'+mark);
+  assert.deepEqual(result.starts,[0,0.3,0.82]);
+  assert.equal(result.delta,0);
 });
 for(const [name,edit] of Object.entries({
   overlap:t=>t.character_start_times_seconds[1]=0.2,
@@ -68,4 +76,167 @@ test('ordinary validation still rejects early end without confirmed silence',()=
   const a=track();
   a.character_end_times_seconds[2]=0.899;
   assert.throws(()=>timing(a,1,()=>false));
+});
+
+// Preload in the isolated CLI process. No request is forwarded to the network.
+const realMedia=process.env.STUDIO_REAL_MEDIA==='1';
+function mockCodecs(fs,child,sync) {
+  // Treat fixture bytes as mono PCM. Test the actual join logic, not the codecs.
+  child.execFileSync=(cmd,args,{input})=>{
+    if(args.includes('libmp3lame')) return fs.writeFileSync(args.at(-1),input);
+    const data=fs.readFileSync(args.at(-1)==='-'?args[args.indexOf('-i')+1]:args.at(-1));
+    if(cmd.endsWith('ffprobe.exe')) return JSON.stringify({streams:[{codec_name:'mp3',sample_rate:44100,
+      bit_rate:128000,channels:1,duration:data.length/88200}]});
+    if(args.includes('null')) return;
+    if(!args.includes('wav')) throw Error('unexpected codec call');
+    return Buffer.concat([Buffer.alloc(12),Buffer.from('data'),Buffer.alloc(4),data]);
+  };
+  child.spawnSync=()=>({status:0,stderr:'{"input_i":-16,"input_tp":-3,"input_lra":1}'});
+  sync();
+}
+
+function offline(fs) {
+  const count=()=>fs.existsSync('posts')?Number(fs.readFileSync('posts','utf8')):0;
+  globalThis.fetch=async (url,{method,body})=>{
+    const {pathname,searchParams}=new URL(url);
+    const n=count();
+    if(method==='POST'){
+      fs.writeFileSync('posts',String(n+1));
+      if(process.env.FAULT==='lost') throw Error('missing response');
+      const alignment={characters:[...JSON.parse(body).text],character_start_times_seconds:[0,.3,.7],
+        character_end_times_seconds:[.3,.7,1]};
+      return Response.json({audio_base64:fs.readFileSync('sample.mp3','base64'),alignment,
+        normalized_alignment:alignment},{headers:{'character-cost':'1','history-item-id':String(n+1)}});
+    }
+    if(pathname==='/v1/models') return Response.json([{model_id:'test',can_do_text_to_speech:true,
+      max_characters_request_subscribed_user:100,languages:[{language_id:'ru'}],
+      model_rates:{character_cost_multiplier:1,cost_discount_multiplier:1}}]);
+    if(pathname.startsWith('/v1/voices/')) return Response.json({voice_id:pathname.split('/').pop(),category:'premade'});
+    if(pathname==='/v1/user/subscription') return Response.json({tier:'test',status:'active',
+      can_extend_character_limit:false,character_limit:100,character_count:n,next_character_count_reset_unix:4102444800});
+    if(pathname==='/v1/usage/character-stats'){
+      const time=Array.from({length:33},(_,i)=>Number(searchParams.get('start_unix'))+86400000*i);
+      return Response.json({time,usage:{test:time.map((_,i)=>i?0:n)}});
+    }
+    if(pathname==='/v1/history/'+n){
+      if(process.env.FAULT==='history') return new Response(null,{status:400});
+      return Response.json({history_item_id:String(n),model_id:'test',
+        character_count_change_from:n-1,character_count_change_to:n});
+    }
+    throw Error('unexpected request');
+  };
+}
+
+function fixture(t,dialogue=false){
+  const cwd=mkdtempSync(join(tmpdir(),'studio-voice-'));
+  t.after(()=>rmSync(cwd,{recursive:true,force:true}));
+  const file=name=>join(cwd,name);
+  const bin='node_modules/@remotion/compositor-win32-x64-msvc';
+  mkdirSync(file(bin),{recursive:true});
+  if(realMedia){
+    for(const name of readdirSync(bin)){
+      if(/^(ffmpeg[.]exe|ffprobe[.]exe|.*[.]dll)$/i.test(name))
+        copyFileSync(join(bin,name),file(join(bin,name)));
+    }
+  } else {
+    for(const name of ['ffmpeg.exe','ffprobe.exe']) writeFileSync(file(bin+'/'+name),'');
+  }
+  mkdirSync(file('System'));
+  writeFileSync(file('.env'),'ELEVENLABS_API_KEY=offline-fixture-only');
+  const narration={provider:'elevenlabs',modelId:'test',language:'ru',outputFormat:'mp3_44100_128',
+    stability:0.5,similarityBoost:0.75,quote:{tier:'test',modelId:'test',creditsPerCharacter:0.2,
+      voiceMultiplier:1,modelMultiplier:1},...(dialogue?{speakers:{A:{voiceId:'a'},B:{voiceId:'b'}}}:{voiceId:'a'})};
+  writeFileSync(file('Project.json'),JSON.stringify({narration}));
+  writeFileSync(file('Script.md'),dialogue?'[A]\nДа.\n[B]\nВы?':'Да.');
+  const pcm=Buffer.alloc(44100*2);
+  for(let i=2205;i<41895;i++) pcm.writeInt16LE(Math.round(6000*Math.sin(i/15)),2*i);
+  if(realMedia){
+    // Exercise the same Windows Python -> bundled tools path as Export QA.
+    const probe=execFileSync('python',['-B','-c',`
+import subprocess, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+subprocess.run([root/'ffmpeg.exe','-v','error','-f','s16le','-ar','44100','-ac','1','-i','-',
+                '-c:a','libmp3lame','-b:a','128k','-write_xing','1','sample.mp3'],input=sys.stdin.buffer.read(),check=True)
+print(subprocess.check_output([root/'ffprobe.exe','-v','error','-show_streams','-of','json','sample.mp3']).decode())
+`,resolve(bin)],{cwd,input:pcm,windowsHide:true,stdio:'pipe'});
+    const [stream]=JSON.parse(probe).streams;
+    assert.equal(stream.codec_name,'mp3');
+    assert.equal(Number(stream.sample_rate),44100);
+    assert.ok(Math.abs(Number(stream.duration)-1)<0.1);
+  } else writeFileSync(file('sample.mp3'),pcm);
+  const mock='data:text/javascript,'+encodeURIComponent(
+    "import fs from 'node:fs'; import child from 'node:child_process'; import {syncBuiltinESMExports} from 'node:module';"+
+    (realMedia?'':'('+mockCodecs+')(fs,child,syncBuiltinESMExports);')+'('+offline+')(fs)');
+  function cli(args=[],fault='',error){
+    const res=spawnSync(process.execPath,['--import',mock,resolve('System/Scripts/GenerateNarration.ts'),'--project','.',...args],
+      {cwd,env:{...process.env,FAULT:fault},encoding:'utf8',windowsHide:true,timeout:30000});
+    assert.equal(res.status,error?1:0,res.error?.message??res.stderr);
+    if(error) assert.match(res.stderr,error);
+    assert.ok(!existsSync(file('Export')),'unexpected subtitle export');
+  }
+  cli(['--dry-run','--confirm-limit','unlimited','--used','0']);
+  return {cli,file,read:name=>JSON.parse(readFileSync(file(name),'utf8'))};
+}
+
+test('two segments, mastering and reuse preserve internal timing without SRT',t=>{
+  const {cli,read}=fixture(t,true);
+  cli();
+  const result=read('Audio/Alignment.json');
+  assert.equal(result.timing.alignment.characters.join(''),'Да.\n\nВы?');
+  assert.deepEqual(result.timing.normalized_alignment,result.timing.alignment);
+  assert.ok(result.mastering);
+  assert.deepEqual(result.joins.map(j=>[j.from,j.to,j.samples]),[[0,3,44100],[5,8,44100]]);
+  const [a,b]=result.joins;
+  assert.equal(a.start,0);
+  if(realMedia){
+    // Lossy encoding can move the quiet-edge threshold slightly.
+    assert.ok(Math.abs(b.pauseSamples-9702)<441);
+    const {lufs,peak}=result.mastering.after;
+    assert.ok(Math.abs(lufs+16)<=1 && Number.isFinite(peak) && peak<=-1.5);
+    console.log('REAL MP3 / FFprobe 44100 Hz, LUFS',lufs,'dBTP',peak,'seconds',result.decodedDuration);
+  } else assert.equal(b.pauseSamples,9702);
+  assert.equal(result.timing.words[1].start,b.start);
+  assert.equal(a.end,1);
+  assert.equal(b.start,1+b.pauseSamples/44100);
+  assert.equal(b.end,result.decodedDuration);
+  assert.equal(result.bill.spent,2);
+  cli();
+  assert.deepEqual(read('Audio/Alignment.json'),result);
+  assert.equal(read('posts'),2);
+});
+
+test('single voice completes and reuses without SRT',t=>{
+  const {cli,read}=fixture(t);
+  cli();
+  const result=read('Audio/Alignment.json');
+  assert.deepEqual(result.timing.sentences,[{text:'Да.',start:0,end:1}]);
+  cli();
+  assert.deepEqual(read('Audio/Alignment.json'),result);
+  assert.equal(read('posts'),1);
+});
+
+test('saved response recovers once without SRT or repeat POST',t=>{
+  const {cli,file,read}=fixture(t);
+  cli([],'history',/HTTP 400/);
+  assert.ok(existsSync(file('Audio/.narration-pending/response.json')));
+  cli(['--recover']);
+  const result=read('Audio/Alignment.json');
+  assert.equal(result.timing.alignment.characters.join(''),'Да.');
+  assert.equal(result.bill.spent,1);
+  cli(['--recover']);
+  cli();
+  assert.deepEqual(read('Audio/Alignment.json'),result);
+  assert.equal(read('System/ElevenLabs.json').used,1);
+  assert.equal(read('posts'),1);
+});
+
+test('missing response keeps lock and prevents repeat POST',t=>{
+  const {cli,file,read}=fixture(t);
+  cli([],'lost',/Автоповтора нет/);
+  cli(['--recover'],'',/Автоповтора нет/);
+  cli([],'',/Незавершённое списание/);
+  assert.ok(existsSync(file('System/ElevenLabs.json.pending')));
+  assert.ok(existsSync(file('Audio/.narration-pending/request.json')));
+  assert.equal(read('posts'),1);
 });

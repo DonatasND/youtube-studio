@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "scripts": {
     "studio": "remotion studio",
+    "film": "python -B -X utf8 System/Scripts/RenderProduction.py",
+    "film:test": "python -B -X utf8 System/Scripts/TestRenderProduction.py",
     "narration": "node System/Scripts/GenerateNarration.ts",
     "typecheck": "tsc --noEmit",
     "preview": "remotion render TechnicalTest \"System/Diagnostics/000 - Technical Test/Export/Preview.mp4\" --scale=0.5 --crf=28 --concurrency=1 --x264-preset=veryfast",
