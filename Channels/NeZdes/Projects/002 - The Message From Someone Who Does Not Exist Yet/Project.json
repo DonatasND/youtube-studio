@@ -1,0 +1,90 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "Door",
+      "durationInFrames": 2802
+    },
+    {
+      "id": "Bus",
+      "durationInFrames": 3618
+    },
+    {
+      "id": "Warning",
+      "durationInFrames": 4635
+    },
+    {
+      "id": "Rack",
+      "durationInFrames": 4455
+    },
+    {
+      "id": "Shift",
+      "durationInFrames": 6960
+    },
+    {
+      "id": "Visit",
+      "durationInFrames": 2871
+    },
+    {
+      "id": "Marker",
+      "durationInFrames": 3489
+    },
+    {
+      "id": "Offer",
+      "durationInFrames": 3810
+    },
+    {
+      "id": "Echo",
+      "durationInFrames": 2693
+    },
+    {
+      "id": "Choice",
+      "durationInFrames": 5525
+    },
+    {
+      "id": "Reply",
+      "durationInFrames": 3356
+    },
+    {
+      "id": "Morning",
+      "durationInFrames": 1454
+    }
+  ],
+  "narration": {
+    "provider": "elevenlabs",
+    "segmented": true,
+    "mastering": true,
+    "muteTailMs": {
+      "50b625b9ac211ea77e6ec27aa3371d66884e96c263416e6b2cff3be9b71372b3": 150
+    },
+    "maxVoices": 2,
+    "speakers": {
+      "NARRATOR": {
+        "voiceId": "vpZPTtZ8M7lCRhLvDsA3"
+      },
+      "MAIN_CHARACTER": {
+        "sameAs": "NARRATOR"
+      },
+      "VERA": {
+        "voiceId": "nkvv6waLzFah2jTNUZGT"
+      }
+    },
+    "modelId": "eleven_v4_turbo",
+    "language": "ru",
+    "stability": 0.5,
+    "similarityBoost": 0.75,
+    "outputFormat": "mp3_44100_128",
+    "approvedBudget": 4912,
+    "quote": {
+      "tier": "starter",
+      "modelId": "eleven_v4_turbo",
+      "modelMultiplier": 0.5,
+      "voiceMultiplier": 1,
+      "creditsPerCharacter": 0.2
+    }
+  },
+  "id": "nezdes-002",
+  "durationInFrames": 45668
+}
