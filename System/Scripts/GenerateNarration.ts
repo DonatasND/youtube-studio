@@ -88,14 +88,15 @@ function inputs(dir: string) {
   check(muteTailMs===undefined || (segmented && muteTailMs && typeof muteTailMs==='object' && !Array.isArray(muteTailMs) &&
     Object.entries(muteTailMs).every(([key,ms])=>/^[a-f0-9]{64}$/.test(key) && typeof ms==='number' && integer(ms) && ms>0 && ms<=150)),
     'Проверьте muteTailMs');
-  const hash = sha(JSON.stringify({text, settings, ...(segmented ? {segmented,muteTailMs,...(turns.length?{turns,script}: {})} : {}), endpoint: 'v1/with-timestamps'}));
-  return {text, turns, settings, hash, segmented, mastering:mastering as boolean|undefined,
+  const mixHash = (muteTailMs?:unknown)=>sha(JSON.stringify({text, settings, ...(segmented ? {segmented,muteTailMs,...(turns.length?{turns,script}: {})} : {}), endpoint: 'v1/with-timestamps'}));
+  const hash=mixHash(muteTailMs);
+  return {text, turns, settings, hash, unmixedHash:muteTailMs?mixHash():hash, segmented, mastering:mastering as boolean|undefined,
     muteTailMs:muteTailMs as Record<string,number>|undefined, quote: quote as Quote, approvedBudget: approvedBudget as number | undefined};
 }
 type Input = ReturnType<typeof inputs>;
 
 type Raw = {characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[]};
-function timing(raw: Raw, duration: number, silentTail:(end:number)=>boolean) {
+export function timing(raw: Raw, duration: number, silentTail:(end:number)=>boolean) {
   const {characters: chars, character_start_times_seconds: starts, character_end_times_seconds: ends} = raw;
   check(Array.isArray(chars) && chars.length && Array.isArray(starts) && Array.isArray(ends) &&
     starts.length === chars.length && ends.length === chars.length, 'Неполная разметка');
@@ -110,12 +111,34 @@ function timing(raw: Raw, duration: number, silentTail:(end:number)=>boolean) {
   }
   offsets.set(offset, chars.length);
   const delta = ends[ends.length-1] - duration;
-  check(chars.join('').trim() && (Math.abs(delta)<=0.1 || (delta < -0.1 && silentTail(duration+delta))),
+  check(chars.join('').trim() && (ends[ends.length-1]>=duration-0.1 || silentTail(ends[ends.length-1])),
     'Длительность расходится с метками более чем на 100 мс');
   return {text: chars.join(''), starts, ends, offsets, delta};
 }
 
-function validate(file: string, format: string, script: string, alignment: Raw, normalized: Raw, language: string) {
+// EL-012. Only a reviewed, complete recording with one overlong final punctuation interval.
+export function reviewedEnding(script:string, tracks:[Raw,Raw], duration:number, pcm:Buffer, rate:number,
+    audioHash:string, reviewed:string):[Raw,Raw] {
+  const limit=Math.min(duration,pcm.length/2/rate);
+  check(/^[a-f0-9]{64}$/.test(reviewed) && reviewed===audioHash &&
+    Math.abs(duration-pcm.length/2/rate)<=0.1 && limit>=0.05,'Не подтверждено окончание записи');
+  for(let i=pcm.length-2*Math.ceil(rate*0.05);i<pcm.length;i+=2)
+    check(Math.abs(pcm.readInt16LE(i))<=8,'Нет тишины после последнего слова');
+  function derive(raw:Raw) {
+    const {characters:c,character_start_times_seconds:s,character_end_times_seconds:e}=raw;
+    const n=c.length-1;
+    check(n>0 && s.length===n+1 && e.length===n+1 && c.join('')===script &&
+      /^[.!?…]$/u.test(c[n]) && /[\p{L}\p{N}]/u.test(c[n-1]) &&
+      Number.isFinite(e[n]) && e[n]>duration+0.1 && e[n]-s[n]<=0.45 &&
+      e[n-1]<=s[n] && s[n]<limit,'Исключение для конечной пунктуации неприменимо');
+    const copy={...raw,character_end_times_seconds:[...e.slice(0,n),limit]};
+    timing(copy,duration,()=>false);
+    return copy;
+  }
+  return [derive(tracks[0]),derive(tracks[1])];
+}
+
+function validate(file: string, format: string, script: string, alignment: Raw, normalized: Raw, language: string, reviewed?:string) {
   const bin = 'node_modules/@remotion/compositor-win32-x64-msvc/';
   const probe = JSON.parse(execFileSync(bin+'ffprobe.exe', ['-v','error','-show_streams','-of','json',file],
     {windowsHide:true, stdio: 'pipe'}).toString());
@@ -134,6 +157,11 @@ function validate(file: string, format: string, script: string, alignment: Raw, 
     for(let i=from;i<samples;i++) if(Math.abs(pcm.readInt16LE(i*2))>8) return false;
     return true;
   };
+  if(reviewed) {
+    check(stream.channels===1,'Нужен моно MP3');
+    [alignment,normalized]=reviewedEnding(script,[alignment,normalized],duration,decode(file),
+      Number(stream.sample_rate),sha(readFileSync(file)),reviewed);
+  }
   const {text, starts, ends, offsets, delta} = timing(alignment, duration, silentTail);
   const norm = timing(normalized, duration, silentTail);
   check(script === text, 'Разметка не соответствует Script.md');
@@ -544,6 +572,26 @@ function master(pcm:Buffer,hz:string,file:string,regions:{voice:string;start:num
   throw new Stop('Не достигнуты LUFS или True Peak. Проверьте сохранённые сегменты без повторной оплаты');
 }
 
+export function muteReviewedTail(pcm:Buffer,rate:number,ms:number) {
+  check(integer(ms) && ms>0 && ms<=150,'Неверная длина хвоста');
+  const cut=pcm.length/2-Math.round(ms*rate/1000);
+  const quiet=Math.round(rate*0.08), fade=Math.round(rate*0.002);
+  let last=cut;
+  while(last>=quiet && cut-last<=fade) {
+    let n=last;
+    while(n>=last-quiet && Math.abs(pcm.readInt16LE(n*2))<104) n--;
+    if(n<last-quiet) break;
+    last=n-1;
+  }
+  check(last>=quiet && cut-last<=fade,'Нет тихой границы');
+  // Only bridge a sub-2 ms low-level onset. Leave the paid MP3 intact.
+  for(let n=last+1;n<cut;n++)
+    check(Math.abs(pcm.readInt16LE(n*2))<256,'Слишком громкий переход');
+  for(let n=last+1;n<cut;n++)
+    pcm.writeInt16LE(Math.round(pcm.readInt16LE(n*2)*(cut-n)/(cut-last)),n*2);
+  pcm.fill(0,cut*2);
+}
+
 // Count decoded samples, not MP3 frame durations. Keep all speech and add only missing silence.
 function assemble(work:string, file:string, input:Input, pieces:Piece[]) {
   const {settings:s,text} = input;
@@ -557,12 +605,7 @@ function assemble(work:string, file:string, input:Input, pieces:Piece[]) {
     check(data.hash===part.hash && data.timing.channels===1 && samples>0,'Проверьте сегмент '+part.id);
     // Only an explicitly reviewed recording may have context leakage after the last word.
     const muted=input.muteTailMs?.[data.audioHash] ?? 0;
-    if (muted) {
-      const cut=samples-Math.round(muted*rate/1000);
-      for(let n=cut-Math.round(rate*0.08);n<=cut;n++)
-        check(n>=0 && Math.abs(pcm.readInt16LE(n*2))<104,'Нет подтверждённой тишины перед хвостом');
-      pcm.fill(0,cut*2);
-    }
+    if (muted) muteReviewedTail(pcm,rate,muted);
     check(Math.abs(pcm.readInt16LE(0))<512 && Math.abs(pcm.readInt16LE(pcm.length-2))<512,
       'Резкая граница аудио. Прослушайте начало и конец сегмента '+part.id);
     const silence = (reverse:boolean) => {
@@ -623,6 +666,7 @@ async function segmented(dir:string,input:Input,folder:string,audio:string,manif
   const pieces=divide(input,[...records.values()].map(d=>({speaker:d.speaker,text:d.timing.alignment.characters.join('')})));
   check(!force || pieces.some(p=>p.id===force),'Нет такого сегмента');
   const run=sha(JSON.stringify([input.hash,old?.checksum,force]));
+  const unmixedRun=sha(JSON.stringify([input.unmixedHash,old?.checksum,force]));
   const staged=existsSync(work)?readdirSync(work):[];
   const files=pieces.flatMap(p=>[p.id+'.json',p.id+'.mp3']);
   check(staged.every(f=>files.includes(f)), 'Проверьте незавершённую сборку');
@@ -634,7 +678,9 @@ async function segmented(dir:string,input:Input,folder:string,audio:string,manif
     const base=join(work,p.id);
     const ready=current(base+'.mp3',base+'.json',{...input,text:p.text,hash:p.hash});
     if (ready) {
-      check(ready.hash===p.hash && (ready.entry.run===run || ready.entry.historyId===reuse?.[1].historyId),'Возобновите с прежним текстом, настройками и флагами');
+      check(ready.hash===p.hash && (ready.entry.run===run ||
+        (staged.length===files.length && ready.entry.run===unmixedRun) ||
+        ready.entry.historyId===reuse?.[1].historyId),'Возобновите с прежним текстом, настройками и флагами');
       if(!bill || bill.spent<ready.bill.spent) bill=ready.bill;
     }
     console.log(p.id,[...p.text].length,ready?'готов':reuse?'повторное использование':'генерация');
@@ -692,7 +738,7 @@ async function confirmCharge(api:Api, state:Snapshot, historyId:string, requestI
 }
 
 // Both the live call and --recover finish from the same durable receipt. No POST here.
-async function recover(dir:string, pending:string, folder:string) {
+async function recover(dir:string, pending:string, folder:string, reviewed?:string) {
   const receipt=join(pending,'response.json'), record=join(pending,'request.json');
   const staged=join(pending,'new0'), manifest=join(pending,'new1');
   const installed=join(pending,'installed.json');
@@ -766,7 +812,15 @@ async function recover(dir:string, pending:string, folder:string) {
     if(!existsSync(staged)) writeFileSync(staged,bytes,{flag:'wx',flush:true});
     check(sha(readFileSync(staged))===data.audioHash,'Повреждено аудио');
     const timing=validate(staged,data.settings.outputFormat,text,raw.response.alignment,
-      raw.response.normalized_alignment,data.settings.language);
+      raw.response.normalized_alignment,data.settings.language,reviewed);
+    if(reviewed) {
+      const archive=join(folder,'Receipts'), saved=join(archive,reviewed+'.json');
+      mkdirSync(archive,{recursive:true});
+      const original=readFileSync(receipt);
+      check(isDeepStrictEqual(checkedEntry(receipt),raw),'Ответ изменён');
+      if(!existsSync(saved)) writeFileSync(saved,original,{flag:'wx',flush:true});
+      check(readFileSync(saved).equals(original),'Не сохранён исходный ответ');
+    }
     const entry={...data,timing};
     if(!existsSync(manifest)) writeEntry(manifest,entry);
     check(isDeepStrictEqual(checkedEntry(manifest),entry),'Конфликт сохранённой разметки');
@@ -794,7 +848,7 @@ async function recover(dir:string, pending:string, folder:string) {
 }
 
 // Keep punctuation and hyphenated words from Script.md. Use absolute PCM timeline positions.
-function subtitles(text:string, track:Raw, duration:number) {
+export function subtitles(text:string, track:Raw, duration:number) {
   const {characters,character_start_times_seconds:start,character_end_times_seconds:end}=track;
   check(characters.join('')===text && start.length===characters.length && end.length===characters.length,
     'Сверьте текст и разметку перед записью SRT');
@@ -874,6 +928,12 @@ function exportSubtitles(dir:string, input:Input, manifest:string) {
 
 async function main() {
   const args = process.argv.slice(2);
+  let reviewed:string|undefined;
+  if(args.length===5 && args[0]==='--project' && args[2]==='--recover' && args[3]==='--complete-ending'){
+    reviewed=args[4].toLowerCase();
+    check(/^[a-f0-9]{64}$/.test(reviewed),'Укажите SHA-256 прослушанного MP3');
+    args.splice(3);
+  }
   const dry = args.includes('--dry-run');
   check(args.filter(x => x === '--dry-run').length <= 1, 'Повтор флага --dry-run');
   const recovery=args.length===3 && args[2]==='--recover';
@@ -902,7 +962,7 @@ async function main() {
   } else migrate();
   if (recovery) {
     const single=existsSync(pending) && !inputs(dir).segmented;
-    await recover(dir,pending,folder);
+    await recover(dir,pending,folder,reviewed);
     if(single && existsSync(manifest)) exportSubtitles(dir,inputs(dir),manifest);
     return;
   }
@@ -973,7 +1033,7 @@ async function generate(dir:string, source:Input, folder:string, pending:string,
   await recover(dir,pending,folder);
 }
 
-main().catch(error => {
+if(import.meta.main) main().catch(error => {
   console.error(error instanceof Stop ? error.message : 'Ошибка файлов, конфигурации, сети или проверки аудио');
   console.error('Автоповтора нет. При наличии .pending или .narration-pending проверьте списание и материалы.');
   process.exitCode = 1;
