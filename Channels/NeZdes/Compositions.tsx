@@ -1,3 +1,5 @@
+import sunrise from './Projects/003 - The Last Sunrise/Project.json';
+import {Sunrise} from './Projects/003 - The Last Sunrise/Scenes/Film';
 import {Composition, Folder, Html5Audio, Series} from 'remotion';
 import message from './Projects/002 - The Message From Someone Who Does Not Exist Yet/Project.json';
 import {Film as Message} from './Projects/002 - The Message From Someone Who Does Not Exist Yet/Scenes/Film';
@@ -42,5 +44,7 @@ export const NeZdes = () => (
       fps={waking.fps} durationInFrames={waking.durationInFrames} />
     <Composition id={message.id} component={Message} width={message.width} height={message.height}
       fps={message.fps} durationInFrames={message.durationInFrames} />
+    <Composition id={sunrise.id} component={Sunrise} width={sunrise.width} height={sunrise.height}
+      fps={sunrise.fps} durationInFrames={sunrise.durationInFrames} />
   </Folder>
 );

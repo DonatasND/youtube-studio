@@ -1,0 +1,38 @@
+{
+  "narration": {
+    "provider": "elevenlabs",
+    "segmented": true,
+    "mastering": true,
+    "maxVoices": 5,
+    "speakers": {
+      "NARRATOR": {
+        "voiceId": "vpZPTtZ8M7lCRhLvDsA3"
+      },
+      "DIMA": {
+        "voiceId": "ogi2DyUAKJb7CEdqqvlU"
+      },
+      "FATHER": {
+        "voiceId": "QCiPiWANTsij5BJhlGio"
+      },
+      "MOTHER": {
+        "voiceId": "vl6McGGto7gi2uK9kIvT"
+      },
+      "LENA": {
+        "voiceId": "nkvv6waLzFah2jTNUZGT"
+      }
+    },
+    "modelId": "eleven_v4_turbo",
+    "language": "ru",
+    "stability": 0.5,
+    "similarityBoost": 0.75,
+    "outputFormat": "mp3_44100_128",
+    "approvedBudget": 904,
+    "quote": {
+      "tier": "starter",
+      "modelId": "eleven_v4_turbo",
+      "modelMultiplier": 0.5,
+      "voiceMultiplier": 1,
+      "creditsPerCharacter": 0.2
+    }
+  }
+}

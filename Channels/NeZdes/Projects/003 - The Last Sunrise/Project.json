@@ -1,0 +1,589 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "Day1",
+      "from": 0,
+      "durationInFrames": 4603,
+      "shots": [
+        {
+          "from": 0,
+          "image": 1
+        },
+        {
+          "from": 177,
+          "image": 2
+        },
+        {
+          "from": 355,
+          "image": 3
+        },
+        {
+          "from": 574,
+          "image": 4
+        },
+        {
+          "from": 857,
+          "image": 5
+        },
+        {
+          "from": 1169,
+          "image": 6
+        },
+        {
+          "from": 1388,
+          "image": 7
+        },
+        {
+          "from": 1647,
+          "image": 8
+        },
+        {
+          "from": 2110,
+          "image": 9
+        },
+        {
+          "from": 2490,
+          "image": 7
+        },
+        {
+          "from": 2777,
+          "image": 8
+        },
+        {
+          "from": 2892,
+          "image": 10
+        },
+        {
+          "from": 3258,
+          "image": 8
+        },
+        {
+          "from": 3445,
+          "image": 11
+        },
+        {
+          "from": 3858,
+          "image": 12
+        }
+      ]
+    },
+    {
+      "id": "Day2",
+      "from": 4603,
+      "durationInFrames": 4211,
+      "shots": [
+        {
+          "from": 4603,
+          "image": 13
+        },
+        {
+          "from": 5055,
+          "image": 13
+        },
+        {
+          "from": 5376,
+          "image": 14
+        },
+        {
+          "from": 5909,
+          "image": 15
+        },
+        {
+          "from": 6485,
+          "image": 16
+        },
+        {
+          "from": 7033,
+          "image": 17
+        },
+        {
+          "from": 7496,
+          "image": 18
+        },
+        {
+          "from": 7957,
+          "image": 1
+        },
+        {
+          "from": 8324,
+          "image": 19
+        },
+        {
+          "from": 8507,
+          "image": 20
+        }
+      ]
+    },
+    {
+      "id": "Day3",
+      "from": 8814,
+      "durationInFrames": 6055,
+      "shots": [
+        {
+          "from": 8814,
+          "image": 21
+        },
+        {
+          "from": 9263,
+          "image": 22
+        },
+        {
+          "from": 9556,
+          "image": 8
+        },
+        {
+          "from": 9815,
+          "image": 21
+        },
+        {
+          "from": 10007,
+          "image": 23
+        },
+        {
+          "from": 10499,
+          "image": 24
+        },
+        {
+          "from": 11104,
+          "image": 25
+        },
+        {
+          "from": 11459,
+          "image": 26
+        },
+        {
+          "from": 11766,
+          "image": 33
+        },
+        {
+          "from": 12138,
+          "image": 27
+        },
+        {
+          "from": 12345,
+          "image": 28
+        },
+        {
+          "from": 12808,
+          "image": 29
+        },
+        {
+          "from": 13283,
+          "image": 30
+        },
+        {
+          "from": 13655,
+          "image": 25
+        },
+        {
+          "from": 14010,
+          "image": 31
+        },
+        {
+          "from": 14399,
+          "image": 32
+        }
+      ]
+    },
+    {
+      "id": "Day7",
+      "from": 14869,
+      "durationInFrames": 5304,
+      "shots": [
+        {
+          "from": 14869,
+          "image": 33
+        },
+        {
+          "from": 15375,
+          "image": 34
+        },
+        {
+          "from": 15651,
+          "image": 35
+        },
+        {
+          "from": 16016,
+          "image": 38
+        },
+        {
+          "from": 16337,
+          "image": 34
+        },
+        {
+          "from": 16486,
+          "image": 36
+        },
+        {
+          "from": 16784,
+          "image": 37
+        },
+        {
+          "from": 17237,
+          "image": 38
+        },
+        {
+          "from": 17661,
+          "image": 39
+        },
+        {
+          "from": 18157,
+          "image": 37
+        },
+        {
+          "from": 18431,
+          "image": 36
+        },
+        {
+          "from": 18745,
+          "image": 40
+        },
+        {
+          "from": 19194,
+          "image": 41
+        },
+        {
+          "from": 19537,
+          "image": 42
+        }
+      ]
+    },
+    {
+      "id": "Day14",
+      "from": 20173,
+      "durationInFrames": 4560,
+      "shots": [
+        {
+          "from": 20173,
+          "image": 43
+        },
+        {
+          "from": 20420,
+          "image": 44
+        },
+        {
+          "from": 20756,
+          "image": 45
+        },
+        {
+          "from": 21169,
+          "image": 46
+        },
+        {
+          "from": 21298,
+          "image": 40
+        },
+        {
+          "from": 21466,
+          "image": 47
+        },
+        {
+          "from": 21798,
+          "image": 33
+        },
+        {
+          "from": 22062,
+          "image": 48
+        },
+        {
+          "from": 22441,
+          "image": 49
+        },
+        {
+          "from": 22717,
+          "image": 50
+        },
+        {
+          "from": 22974,
+          "image": 45
+        },
+        {
+          "from": 23197,
+          "image": 51
+        },
+        {
+          "from": 23713,
+          "image": 52
+        },
+        {
+          "from": 23901,
+          "image": 53
+        },
+        {
+          "from": 24473,
+          "image": 54
+        }
+      ]
+    },
+    {
+      "id": "Day30",
+      "from": 24733,
+      "durationInFrames": 6898,
+      "shots": [
+        {
+          "from": 24733,
+          "image": 55
+        },
+        {
+          "from": 25230,
+          "image": 56
+        },
+        {
+          "from": 25590,
+          "image": 56
+        },
+        {
+          "from": 25873,
+          "image": 57
+        },
+        {
+          "from": 26353,
+          "image": 55
+        },
+        {
+          "from": 26632,
+          "image": 58
+        },
+        {
+          "from": 27119,
+          "image": 58
+        },
+        {
+          "from": 27325,
+          "image": 59
+        },
+        {
+          "from": 27756,
+          "image": 60
+        },
+        {
+          "from": 28154,
+          "image": 61
+        },
+        {
+          "from": 28416,
+          "image": 61
+        },
+        {
+          "from": 28720,
+          "image": 62
+        },
+        {
+          "from": 29117,
+          "image": 63
+        },
+        {
+          "from": 29610,
+          "image": 63
+        },
+        {
+          "from": 30017,
+          "image": 64
+        },
+        {
+          "from": 30302,
+          "image": 65
+        },
+        {
+          "from": 30635,
+          "image": 66
+        },
+        {
+          "from": 30756,
+          "image": 67
+        },
+        {
+          "from": 31121,
+          "image": 66
+        },
+        {
+          "from": 31290,
+          "image": 67
+        }
+      ]
+    },
+    {
+      "id": "Day60",
+      "from": 31631,
+      "durationInFrames": 4051,
+      "shots": [
+        {
+          "from": 31631,
+          "image": 68
+        },
+        {
+          "from": 32010,
+          "image": 69
+        },
+        {
+          "from": 32318,
+          "image": 68
+        },
+        {
+          "from": 32675,
+          "image": 69
+        },
+        {
+          "from": 32855,
+          "image": 70
+        },
+        {
+          "from": 33304,
+          "image": 83
+        },
+        {
+          "from": 33486,
+          "image": 71
+        },
+        {
+          "from": 33837,
+          "image": 72
+        },
+        {
+          "from": 34173,
+          "image": 72
+        },
+        {
+          "from": 34452,
+          "image": 73
+        },
+        {
+          "from": 34806,
+          "image": 45
+        },
+        {
+          "from": 34881,
+          "image": 74
+        },
+        {
+          "from": 35332,
+          "image": 75
+        }
+      ]
+    },
+    {
+      "id": "Day90",
+      "from": 35682,
+      "durationInFrames": 5298,
+      "shots": [
+        {
+          "from": 35682,
+          "image": 76
+        },
+        {
+          "from": 35898,
+          "image": 77
+        },
+        {
+          "from": 36215,
+          "image": 68
+        },
+        {
+          "from": 36323,
+          "image": 78
+        },
+        {
+          "from": 36748,
+          "image": 79
+        },
+        {
+          "from": 37079,
+          "image": 78
+        },
+        {
+          "from": 37245,
+          "image": 80
+        },
+        {
+          "from": 37427,
+          "image": 81
+        },
+        {
+          "from": 37588,
+          "image": 80
+        },
+        {
+          "from": 37770,
+          "image": 82
+        },
+        {
+          "from": 38205,
+          "image": 83
+        },
+        {
+          "from": 38572,
+          "image": 11
+        },
+        {
+          "from": 38733,
+          "image": 84
+        },
+        {
+          "from": 39028,
+          "image": 77
+        },
+        {
+          "from": 39292,
+          "image": 72
+        },
+        {
+          "from": 39527,
+          "image": 12
+        },
+        {
+          "from": 39803,
+          "image": 52
+        },
+        {
+          "from": 40046,
+          "image": 85
+        },
+        {
+          "from": 40358,
+          "image": 86
+        }
+      ]
+    }
+  ],
+  "narration": {
+    "provider": "elevenlabs",
+    "segmented": true,
+    "mastering": true,
+    "maxVoices": 5,
+    "speakers": {
+      "NARRATOR": {
+        "voiceId": "vpZPTtZ8M7lCRhLvDsA3"
+      },
+      "DIMA": {
+        "voiceId": "ogi2DyUAKJb7CEdqqvlU"
+      },
+      "FATHER": {
+        "voiceId": "QCiPiWANTsij5BJhlGio"
+      },
+      "MOTHER": {
+        "voiceId": "vl6McGGto7gi2uK9kIvT"
+      },
+      "LENA": {
+        "voiceId": "nkvv6waLzFah2jTNUZGT"
+      }
+    },
+    "modelId": "eleven_v4_turbo",
+    "language": "ru",
+    "stability": 0.5,
+    "similarityBoost": 0.75,
+    "outputFormat": "mp3_44100_128",
+    "approvedBudget": 4650,
+    "quote": {
+      "tier": "starter",
+      "modelId": "eleven_v4_turbo",
+      "modelMultiplier": 0.5,
+      "voiceMultiplier": 1,
+      "creditsPerCharacter": 0.2
+    }
+  },
+  "id": "nezdes-003",
+  "durationInFrames": 40980
+}

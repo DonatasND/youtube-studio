@@ -168,8 +168,12 @@ def main():
                 block = pipe.read(size)
                 if len(header) != 8 or len(block) != size:
                     raise ValueError("Оборван кадр PNG")
+                # PNG CRC covers the chunk type and payload, outside the zlib stream.
+                data = block[:-4]
+                if zlib.crc32(header[4:] + data) != int.from_bytes(block[-4:], "big"):
+                    raise ValueError(f"Ошибка CRC блока PNG, кадр {count}")
                 if header[4:] == b"IDAT":
-                    current.extend(block)
+                    current.extend(data)
                 if header[4:] == b"IEND":
                     break
             if not current:
