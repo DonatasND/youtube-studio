@@ -1,0 +1,1105 @@
+{
+  "id": "nezdes-004",
+  "title": "Как выжить в тюрьме в 90-е",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "audio": "Audio/Narration.mp3",
+  "narration": {
+    "provider": "elevenlabs",
+    "segmented": true,
+    "mastering": true,
+    "modelId": "eleven_v4_turbo",
+    "language": "ru",
+    "stability": 0.5,
+    "similarityBoost": 0.75,
+    "outputFormat": "mp3_44100_128",
+    "maxVoices": 4,
+    "speakers": {
+      "NARRATOR": {
+        "voiceId": "vpZPTtZ8M7lCRhLvDsA3"
+      },
+      "MAIN_CHARACTER": {
+        "sameAs": "NARRATOR"
+      },
+      "KOSTYA": {
+        "voiceId": "ogi2DyUAKJb7CEdqqvlU"
+      },
+      "MOTHER": {
+        "voiceId": "vl6McGGto7gi2uK9kIvT"
+      },
+      "PAVEL": {
+        "voiceId": "QCiPiWANTsij5BJhlGio"
+      }
+    },
+    "quote": {
+      "tier": "starter",
+      "modelId": "eleven_v4_turbo",
+      "modelMultiplier": 0.5,
+      "voiceMultiplier": 1,
+      "creditsPerCharacter": 0.2
+    },
+    "approvedBudget": 6897
+  },
+  "durationInFrames": 62053,
+  "masterAudio": "Audio/Master.mp3",
+  "scenes": [
+    {
+      "id": "Intro",
+      "title": "",
+      "from": 0,
+      "durationInFrames": 2579,
+      "shots": [
+        {
+          "from": 0,
+          "image": "Gate-Keys"
+        },
+        {
+          "from": 331,
+          "image": "Gate-Arrival"
+        },
+        {
+          "from": 474,
+          "image": "Gate-Bag"
+        },
+        {
+          "from": 686,
+          "image": "Gate-Car"
+        },
+        {
+          "from": 1086,
+          "image": "Gate-Arrival"
+        },
+        {
+          "from": 1230,
+          "image": "Lavrov-Drawer"
+        },
+        {
+          "from": 1470,
+          "image": "Remand"
+        },
+        {
+          "from": 1685,
+          "image": "Gate-Road"
+        },
+        {
+          "from": 2061,
+          "image": "Gate-Wait"
+        },
+        {
+          "from": 2310,
+          "image": "Yard-Friends"
+        }
+      ]
+    },
+    {
+      "id": "Yard",
+      "title": "Двор",
+      "from": 2579,
+      "durationInFrames": 5887,
+      "shots": [
+        {
+          "from": 2579,
+          "image": "Yard"
+        },
+        {
+          "from": 2820,
+          "image": "City-Shift"
+        },
+        {
+          "from": 3032,
+          "image": "Factory"
+        },
+        {
+          "from": 3240,
+          "image": "Kitchen-Sink"
+        },
+        {
+          "from": 3546,
+          "image": "Kitchen-1993"
+        },
+        {
+          "from": 3687,
+          "image": "Garage-1993"
+        },
+        {
+          "from": 3870,
+          "image": "Garage-Tools"
+        },
+        {
+          "from": 4104,
+          "image": "Garage-Sanding"
+        },
+        {
+          "from": 4273,
+          "image": "Kitchen-1993"
+        },
+        {
+          "from": 4559,
+          "image": "Kitchen-Offer"
+        },
+        {
+          "from": 4860,
+          "image": "Kitchen-Wages"
+        },
+        {
+          "from": 5100,
+          "image": "Kitchen-Sink"
+        },
+        {
+          "from": 5265,
+          "image": "Yard-Kostya"
+        },
+        {
+          "from": 5580,
+          "image": "Yard-Friends"
+        },
+        {
+          "from": 5896,
+          "image": "First-Car"
+        },
+        {
+          "from": 6060,
+          "image": "Car-Shoes"
+        },
+        {
+          "from": 6321,
+          "image": "City-Ride"
+        },
+        {
+          "from": 6720,
+          "image": "City-Restaurant"
+        },
+        {
+          "from": 6971,
+          "image": "Cafe-Threshold"
+        },
+        {
+          "from": 7200,
+          "image": "Cafe-Viktor"
+        },
+        {
+          "from": 7470,
+          "image": "Cafe-Viktor-Reply"
+        },
+        {
+          "from": 7701,
+          "image": "Cafe-Offer"
+        },
+        {
+          "from": 8040,
+          "image": "Garage-Sanding"
+        },
+        {
+          "from": 8250,
+          "image": "Cafe-Offer"
+        }
+      ]
+    },
+    {
+      "id": "OurCrew",
+      "title": "Свои",
+      "from": 8466,
+      "durationInFrames": 6810,
+      "shots": [
+        {
+          "from": 8466,
+          "image": "Crew-Arrival"
+        },
+        {
+          "from": 8790,
+          "image": "Crew-Errands"
+        },
+        {
+          "from": 9143,
+          "image": "Cafe-Older"
+        },
+        {
+          "from": 9565,
+          "image": "Market-1994"
+        },
+        {
+          "from": 9924,
+          "image": "Market-Payment"
+        },
+        {
+          "from": 10283,
+          "image": "Money-Alone"
+        },
+        {
+          "from": 10684,
+          "image": "Crew-Talk"
+        },
+        {
+          "from": 10950,
+          "image": "Crew-Doubt"
+        },
+        {
+          "from": 11130,
+          "image": "Crew-Talk"
+        },
+        {
+          "from": 11264,
+          "image": "Kitchen-Boots"
+        },
+        {
+          "from": 11470,
+          "image": "Garage-Key"
+        },
+        {
+          "from": 11790,
+          "image": "Garage-Returned"
+        },
+        {
+          "from": 11967,
+          "image": "Garage-Card"
+        },
+        {
+          "from": 12341,
+          "image": "Yard"
+        },
+        {
+          "from": 12750,
+          "image": "Market-1994"
+        },
+        {
+          "from": 13080,
+          "image": "Yard-Friends"
+        },
+        {
+          "from": 13215,
+          "image": "Crew-Arrival"
+        },
+        {
+          "from": 13529,
+          "image": "Market-Closing"
+        },
+        {
+          "from": 13890,
+          "image": "Market-After"
+        },
+        {
+          "from": 14127,
+          "image": "Cafe-Older"
+        },
+        {
+          "from": 14369,
+          "image": "Kitchen-Night"
+        },
+        {
+          "from": 14730,
+          "image": "Kitchen-Lie"
+        },
+        {
+          "from": 14952,
+          "image": "Kitchen-Wash"
+        }
+      ]
+    },
+    {
+      "id": "Weight",
+      "title": "Вес",
+      "from": 15276,
+      "durationInFrames": 9856,
+      "shots": [
+        {
+          "from": 15276,
+          "image": "Kitchen-Upgrade"
+        },
+        {
+          "from": 15657,
+          "image": "Birthday-Park"
+        },
+        {
+          "from": 15900,
+          "image": "Birthday-Order"
+        },
+        {
+          "from": 16169,
+          "image": "Birthday"
+        },
+        {
+          "from": 16290,
+          "image": "Yard-Coins"
+        },
+        {
+          "from": 16410,
+          "image": "Birthday"
+        },
+        {
+          "from": 16536,
+          "image": "River-Drive"
+        },
+        {
+          "from": 16710,
+          "image": "Riverside"
+        },
+        {
+          "from": 16950,
+          "image": "River-Dream"
+        },
+        {
+          "from": 17263,
+          "image": "Cafe-Viktor-Late"
+        },
+        {
+          "from": 17610,
+          "image": "Cafe-Reveal"
+        },
+        {
+          "from": 17921,
+          "image": "Roadside-Meeting"
+        },
+        {
+          "from": 18401,
+          "image": "Market-Rain"
+        },
+        {
+          "from": 18660,
+          "image": "Market-Reopen"
+        },
+        {
+          "from": 18900,
+          "image": "Money-Alone"
+        },
+        {
+          "from": 19181,
+          "image": "Cafe-Pressure"
+        },
+        {
+          "from": 19530,
+          "image": "Cafe-Reveal"
+        },
+        {
+          "from": 19920,
+          "image": "Cafe-Name"
+        },
+        {
+          "from": 20177,
+          "image": "Lavrov-Shop"
+        },
+        {
+          "from": 20499,
+          "image": "Cafe-Reveal"
+        },
+        {
+          "from": 20730,
+          "image": "Cafe-Viktor-Reply"
+        },
+        {
+          "from": 21027,
+          "image": "Cafe-Outside"
+        },
+        {
+          "from": 21240,
+          "image": "Cafe-Warning"
+        },
+        {
+          "from": 21555,
+          "image": "Money-Alone"
+        },
+        {
+          "from": 21777,
+          "image": "Lavrov-Confront"
+        },
+        {
+          "from": 22170,
+          "image": "Lavrov-No"
+        },
+        {
+          "from": 22556,
+          "image": "Lavrov-Drawer"
+        },
+        {
+          "from": 22950,
+          "image": "Lavrov-Shaken"
+        },
+        {
+          "from": 23348,
+          "image": "Roman-Car"
+        },
+        {
+          "from": 23580,
+          "image": "Garage-Card"
+        },
+        {
+          "from": 23780,
+          "image": "Lavrov-Shop"
+        },
+        {
+          "from": 24089,
+          "image": "Arrest-Step"
+        },
+        {
+          "from": 24390,
+          "image": "Arrest"
+        },
+        {
+          "from": 24600,
+          "image": "Arrest-Neighbor"
+        },
+        {
+          "from": 24737,
+          "image": "Arrest-Mother"
+        }
+      ]
+    },
+    {
+      "id": "Reckoning",
+      "title": "Расплата",
+      "from": 25132,
+      "durationInFrames": 8093,
+      "shots": [
+        {
+          "from": 25132,
+          "image": "Remand-Night"
+        },
+        {
+          "from": 25557,
+          "image": "Remand"
+        },
+        {
+          "from": 25874,
+          "image": "Remand-Corridor"
+        },
+        {
+          "from": 26343,
+          "image": "Remand-Crowding"
+        },
+        {
+          "from": 26607,
+          "image": "Remand-Wait"
+        },
+        {
+          "from": 26982,
+          "image": "Remand-Questions"
+        },
+        {
+          "from": 27087,
+          "image": "Remand-Lawyer"
+        },
+        {
+          "from": 27423,
+          "image": "Remand-Lawyer-Reply"
+        },
+        {
+          "from": 27507,
+          "image": "Remand-Lawyer"
+        },
+        {
+          "from": 27780,
+          "image": "Remand-Lawyer-Reply"
+        },
+        {
+          "from": 28221,
+          "image": "Remand"
+        },
+        {
+          "from": 28550,
+          "image": "Remand-Newspaper"
+        },
+        {
+          "from": 28830,
+          "image": "Remand-Deadline"
+        },
+        {
+          "from": 29070,
+          "image": "Remand-Lawyer"
+        },
+        {
+          "from": 29332,
+          "image": "Remand-Visit"
+        },
+        {
+          "from": 29511,
+          "image": "Remand-Boots"
+        },
+        {
+          "from": 29667,
+          "image": "Remand-Visit"
+        },
+        {
+          "from": 29980,
+          "image": "Remand-Mother"
+        },
+        {
+          "from": 30179,
+          "image": "Remand-Visit"
+        },
+        {
+          "from": 30478,
+          "image": "Court"
+        },
+        {
+          "from": 30780,
+          "image": "Court-Lavrov"
+        },
+        {
+          "from": 30960,
+          "image": "Lavrov-Shaken"
+        },
+        {
+          "from": 31162,
+          "image": "Court"
+        },
+        {
+          "from": 31366,
+          "image": "Court-Sentence"
+        },
+        {
+          "from": 31707,
+          "image": "Court-Two"
+        },
+        {
+          "from": 32069,
+          "image": "Court-Sentence"
+        },
+        {
+          "from": 32417,
+          "image": "Court-Breath"
+        },
+        {
+          "from": 32715,
+          "image": "Court-Mother"
+        },
+        {
+          "from": 33030,
+          "image": "Mother-Wait"
+        }
+      ]
+    },
+    {
+      "id": "Beyond",
+      "title": "По ту сторону",
+      "from": 33225,
+      "durationInFrames": 7439,
+      "shots": [
+        {
+          "from": 33225,
+          "image": "Transport"
+        },
+        {
+          "from": 33501,
+          "image": "Colony-Yard"
+        },
+        {
+          "from": 33810,
+          "image": "Colony-Entry"
+        },
+        {
+          "from": 34020,
+          "image": "Colony-Dorm"
+        },
+        {
+          "from": 34380,
+          "image": "Colony-Mess"
+        },
+        {
+          "from": 34560,
+          "image": "Colony-Yard"
+        },
+        {
+          "from": 34843,
+          "image": "Colony-Mess"
+        },
+        {
+          "from": 35155,
+          "image": "Dorm-Conflict"
+        },
+        {
+          "from": 35370,
+          "image": "Dorm-Photo"
+        },
+        {
+          "from": 35820,
+          "image": "Dorm-Return"
+        },
+        {
+          "from": 36120,
+          "image": "Mess-Boris"
+        },
+        {
+          "from": 36420,
+          "image": "Dorm-Pavel"
+        },
+        {
+          "from": 36690,
+          "image": "Workshop-Pavel-Talk"
+        },
+        {
+          "from": 37020,
+          "image": "Dorm-Introductions"
+        },
+        {
+          "from": 37367,
+          "image": "Workshop-Pavel"
+        },
+        {
+          "from": 37590,
+          "image": "Workshop-Chair"
+        },
+        {
+          "from": 37800,
+          "image": "Workshop-Pavel-Talk"
+        },
+        {
+          "from": 38130,
+          "image": "Workshop-Bike"
+        },
+        {
+          "from": 38280,
+          "image": "Workshop-Pavel"
+        },
+        {
+          "from": 38419,
+          "image": "Dorm-Night"
+        },
+        {
+          "from": 38670,
+          "image": "Colony-Roll"
+        },
+        {
+          "from": 38839,
+          "image": "Colony-Mess"
+        },
+        {
+          "from": 39161,
+          "image": "Colony-Mail"
+        },
+        {
+          "from": 39330,
+          "image": "Mother-Wait"
+        },
+        {
+          "from": 39570,
+          "image": "Dorm-Letters"
+        },
+        {
+          "from": 39941,
+          "image": "Mess-Promise"
+        },
+        {
+          "from": 40290,
+          "image": "Crew-Arrival"
+        }
+      ]
+    },
+    {
+      "id": "LongYears",
+      "title": "Долгие годы",
+      "from": 40664,
+      "durationInFrames": 15546,
+      "shots": [
+        {
+          "from": 40664,
+          "image": "Dorm-Winter"
+        },
+        {
+          "from": 40800,
+          "image": "Dorm-New-Year"
+        },
+        {
+          "from": 40950,
+          "image": "Dorm-Cookies"
+        },
+        {
+          "from": 41100,
+          "image": "Pavel-Photo"
+        },
+        {
+          "from": 41501,
+          "image": "Kitchen-Empty"
+        },
+        {
+          "from": 41813,
+          "image": "Dorm-Newspaper"
+        },
+        {
+          "from": 42226,
+          "image": "Dorm-Letters"
+        },
+        {
+          "from": 42576,
+          "image": "Mess-Parcel"
+        },
+        {
+          "from": 42960,
+          "image": "Dorm-Letters"
+        },
+        {
+          "from": 43243,
+          "image": "Workshop-Chair"
+        },
+        {
+          "from": 43470,
+          "image": "Workshop-Pavel-Talk"
+        },
+        {
+          "from": 43680,
+          "image": "Bread-Pavel"
+        },
+        {
+          "from": 43836,
+          "image": "Workshop-Pavel"
+        },
+        {
+          "from": 44010,
+          "image": "Garage-Tools"
+        },
+        {
+          "from": 44189,
+          "image": "Colony-Visit"
+        },
+        {
+          "from": 44520,
+          "image": "Visit-Photo"
+        },
+        {
+          "from": 44730,
+          "image": "Colony-Visit"
+        },
+        {
+          "from": 44876,
+          "image": "Colony-Visit-Reverse"
+        },
+        {
+          "from": 45240,
+          "image": "Colony-Visit"
+        },
+        {
+          "from": 45536,
+          "image": "Visit-Glasses"
+        },
+        {
+          "from": 45822,
+          "image": "Colony-Clinic"
+        },
+        {
+          "from": 46230,
+          "image": "Dorm-Cough"
+        },
+        {
+          "from": 46530,
+          "image": "Colony-Clinic"
+        },
+        {
+          "from": 46707,
+          "image": "Colony-Yard-Summer"
+        },
+        {
+          "from": 47025,
+          "image": "Mother-Prices"
+        },
+        {
+          "from": 47220,
+          "image": "Colony-Workshop-Idle"
+        },
+        {
+          "from": 47384,
+          "image": "Colony-Yard"
+        },
+        {
+          "from": 47797,
+          "image": "Workshop-Aftermath"
+        },
+        {
+          "from": 48120,
+          "image": "Colony-Workshop-Idle"
+        },
+        {
+          "from": 48409,
+          "image": "Workshop-Boris"
+        },
+        {
+          "from": 48800,
+          "image": "Colony-Dorm"
+        },
+        {
+          "from": 49080,
+          "image": "Dorm-Conflict"
+        },
+        {
+          "from": 49383,
+          "image": "Pavel-Pack"
+        },
+        {
+          "from": 49710,
+          "image": "Pavel-Photo"
+        },
+        {
+          "from": 49978,
+          "image": "Pavel-Pack-Reverse"
+        },
+        {
+          "from": 50197,
+          "image": "Garage-1993"
+        },
+        {
+          "from": 50605,
+          "image": "Pavel-Pack"
+        },
+        {
+          "from": 50689,
+          "image": "Workshop-Admission"
+        },
+        {
+          "from": 51000,
+          "image": "Workshop-Aftermath"
+        },
+        {
+          "from": 51229,
+          "image": "Dorm-Conflict"
+        },
+        {
+          "from": 51420,
+          "image": "Dorm-Boris"
+        },
+        {
+          "from": 51780,
+          "image": "Dorm-Intervene"
+        },
+        {
+          "from": 52038,
+          "image": "Mess-Alone"
+        },
+        {
+          "from": 52350,
+          "image": "Colony-Roll"
+        },
+        {
+          "from": 52614,
+          "image": "Pavel-Departure"
+        },
+        {
+          "from": 52893,
+          "image": "Pavel-Advice"
+        },
+        {
+          "from": 53157,
+          "image": "Pavel-Listening"
+        },
+        {
+          "from": 53385,
+          "image": "Pavel-Advice"
+        },
+        {
+          "from": 53669,
+          "image": "Pavel-Departure-Wide"
+        },
+        {
+          "from": 54120,
+          "image": "Dorm-Letters"
+        },
+        {
+          "from": 54391,
+          "image": "Dorm-Books"
+        },
+        {
+          "from": 54630,
+          "image": "Garage-Manual"
+        },
+        {
+          "from": 54833,
+          "image": "Dorm-Letters-Summer"
+        },
+        {
+          "from": 55170,
+          "image": "Dorm-Unease"
+        },
+        {
+          "from": 55350,
+          "image": "Remand-Boots"
+        },
+        {
+          "from": 55530,
+          "image": "Dorm-Snapshot"
+        },
+        {
+          "from": 55710,
+          "image": "Yard-Memory"
+        },
+        {
+          "from": 55980,
+          "image": "Gate-Road"
+        }
+      ]
+    },
+    {
+      "id": "Freedom",
+      "title": "Свобода",
+      "from": 56210,
+      "durationInFrames": 5843,
+      "shots": [
+        {
+          "from": 56210,
+          "image": "Gate-Arrival"
+        },
+        {
+          "from": 56430,
+          "image": "Gate-Handle"
+        },
+        {
+          "from": 56578,
+          "image": "Gate-Wait"
+        },
+        {
+          "from": 56672,
+          "image": "Gate-Kostya"
+        },
+        {
+          "from": 56970,
+          "image": "City-Restaurant"
+        },
+        {
+          "from": 57150,
+          "image": "Yard-Coins"
+        },
+        {
+          "from": 57387,
+          "image": "Gate-Wait"
+        },
+        {
+          "from": 57781,
+          "image": "Gate-Kostya"
+        },
+        {
+          "from": 57960,
+          "image": "Gate-Arrival"
+        },
+        {
+          "from": 58176,
+          "image": "Gate-Refusal"
+        },
+        {
+          "from": 58470,
+          "image": "Gate-Friend"
+        },
+        {
+          "from": 58734,
+          "image": "Gate-Departure"
+        },
+        {
+          "from": 58964,
+          "image": "Gate-Walk"
+        },
+        {
+          "from": 59085,
+          "image": "Bus-Home"
+        },
+        {
+          "from": 59257,
+          "image": "Home-Return"
+        },
+        {
+          "from": 59555,
+          "image": "Lavrov-Return"
+        },
+        {
+          "from": 59970,
+          "image": "Lavrov-Return-Reverse"
+        },
+        {
+          "from": 60330,
+          "image": "Lavrov-Return"
+        },
+        {
+          "from": 60632,
+          "image": "Job-Search"
+        },
+        {
+          "from": 60780,
+          "image": "New-Shop"
+        },
+        {
+          "from": 61020,
+          "image": "Job-Grocery"
+        },
+        {
+          "from": 61242,
+          "image": "Final-Table"
+        },
+        {
+          "from": 61491,
+          "image": "Final-Quiet"
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "key": "yardAge",
+      "from": 2579,
+      "durationInFrames": 138
+    },
+    {
+      "key": "crimeGroups",
+      "from": 12341,
+      "durationInFrames": 246
+    },
+    {
+      "key": "groupCrime",
+      "from": 17921,
+      "durationInFrames": 222
+    },
+    {
+      "key": "arrested",
+      "from": 24089,
+      "durationInFrames": 150
+    },
+    {
+      "key": "prisoner1995",
+      "from": 25996,
+      "durationInFrames": 219
+    },
+    {
+      "key": "remandCase",
+      "from": 26344,
+      "durationInFrames": 213
+    },
+    {
+      "key": "criminalCode",
+      "from": 28624,
+      "durationInFrames": 282
+    },
+    {
+      "key": "sentence",
+      "from": 31366,
+      "durationInFrames": 249
+    },
+    {
+      "key": "executionCode",
+      "from": 33501,
+      "durationInFrames": 156
+    },
+    {
+      "key": "day365",
+      "from": 39941,
+      "durationInFrames": 138
+    },
+    {
+      "key": "denomination",
+      "from": 41870,
+      "durationInFrames": 171
+    },
+    {
+      "key": "default98",
+      "from": 46822,
+      "durationInFrames": 168
+    },
+    {
+      "key": "prisoner1998",
+      "from": 47384,
+      "durationInFrames": 222
+    },
+    {
+      "key": "spring99",
+      "from": 54391,
+      "durationInFrames": 138
+    },
+    {
+      "key": "released",
+      "from": 56241,
+      "durationInFrames": 147
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 import sunrise from './Projects/003 - The Last Sunrise/Project.json';
 import {Sunrise} from './Projects/003 - The Last Sunrise/Scenes/Film';
+import prison from './Projects/004 - How to Survive Prison in the 90s/Project.json';
+import {PrisonNineties} from './Projects/004 - How to Survive Prison in the 90s/Scenes/Film';
 import {Composition, Folder, Html5Audio, Series} from 'remotion';
 import message from './Projects/002 - The Message From Someone Who Does Not Exist Yet/Project.json';
 import {Film as Message} from './Projects/002 - The Message From Someone Who Does Not Exist Yet/Scenes/Film';
@@ -46,5 +48,7 @@ export const NeZdes = () => (
       fps={message.fps} durationInFrames={message.durationInFrames} />
     <Composition id={sunrise.id} component={Sunrise} width={sunrise.width} height={sunrise.height}
       fps={sunrise.fps} durationInFrames={sunrise.durationInFrames} />
+    <Composition id={prison.id} component={PrisonNineties} width={prison.width} height={prison.height}
+      fps={prison.fps} durationInFrames={prison.durationInFrames} />
   </Folder>
 );
