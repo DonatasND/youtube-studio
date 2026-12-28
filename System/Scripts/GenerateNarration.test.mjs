@@ -130,6 +130,7 @@ function mockCodecs(fs,child,sync) {
       rename(src,dest);
       throw Error('after install');
     }
+    if(process.env.FAULT==='residual' && src.includes('.EL-016-') && !src.endsWith('.mp3')) throw Error('interrupt');
     if(src.endsWith('install'+process.env.FAULT)) throw Error('interrupted install');
     return rename(src,dest);
   };
@@ -546,4 +547,68 @@ test('EL-015 cannot exceed approved budget',{skip:realMedia},t=>{
   const x=queued(t,3);
   x.cli([...replace,'--dry-run'],'',/Превышен бюджет/);
   assert.equal(x.read('posts'),3);
+});
+
+function residualArgs(row,receipt=row.deferred.receipt,hash=row.audioHash) {
+  return ['--resolve',row.id,'--verified-residual',row.run,hash,receipt,'800','44100','--complete-clean'];
+}
+test('EL-016 multiple reviewed segments retain marks, PCM and pauses',{skip:realMedia},t=>{
+  const x=fixture(t,true);
+  x.cli(['--defer'],'early',/Сборка заблокирована/);
+  const work='Audio/.narration-work/';
+  const rows=['001','002'].map(id=>x.read(work+id+'.json'));
+  for(const row of rows) {
+    const bytes=readFileSync(x.file(work+row.id+'.mp3'));
+    x.cli(residualArgs(row));
+    assert.deepEqual(readFileSync(x.file(work+row.id+'.mp3')),bytes);
+    const saved=x.read(work+row.id+'.json');
+    assert.equal(saved.timing.alignment.character_end_times_seconds.at(-1),.8);
+    assert.equal(saved.residual.samples,44100);
+    assert.ok(!saved.deferred);
+  }
+  x.cli();
+  x.cli(['--dry-run']);
+  const master=x.read('Audio/Alignment.json');
+  const [a,b]=master.joins;
+  assert.equal(a.end,1);
+  assert.equal(b.start,(44100+b.pauseSamples)/44100);
+  assert.equal(master.decodedDuration,(88200+b.pauseSamples)/44100);
+  assert.equal(master.timing.alignment.character_end_times_seconds.at(-1),b.start+.8);
+  assert.equal(x.read('posts'),2);
+});
+
+test('EL-016 requires exact positive assessment, original receipt, run, PCM and valid marks',{skip:realMedia},t=>{
+  const x=fixture(t,true);
+  x.cli(['--defer'],'early',/Сборка заблокирована/);
+  const row=x.read('Audio/.narration-work/001.json');
+  const args=residualArgs(row);
+  for(const [i,value] of [[3,'0'.repeat(64)],[4,'0'.repeat(64)],[5,'0'.repeat(64)],
+    [6,'699'],[6,'801'],[7,'44099'],[8,'--incomplete'],[8,'--extra-speech'],[8,'--noise'],[8,'']]){
+    const bad=args.slice();bad[i]=value;
+    x.cli(bad,'',/Автоповтора нет/);
+  }
+  writeFileSync(x.file('System/ElevenLabs.json.pending'),'{}');
+  x.cli(args,'',/Незавершённое списание/);
+  rmSync(x.file('System/ElevenLabs.json.pending'));
+  x.cli(args);
+  writeFileSync(x.file('Audio/Receipts/EL-014-'+row.run+'-001.json'),'{}');
+  x.cli([],'',/Повреждены|Изменились|Потерян/);
+  assert.equal(x.read('posts'),2);
+});
+
+test('EL-016 reviewed replacement resumes interrupted switch and retains both costs',{skip:realMedia},t=>{
+  const x=queued(t);
+  x.cli([...replace,'--authorize-once',x.preview()],'early');
+  const row=x.read(x.work+'002.json');
+  const path='Audio/Receipts/EL-015-'+row.run+'-002';
+  const args=residualArgs(row,row.replacement.receipt,x.read(path+'.json').entry.audioHash);
+  x.cli(args,'residual',/Автоповтора нет/);
+  x.cli([],'',/прерванный допуск/);
+  x.cli(args);
+  assert.deepEqual(x.bytes(path+'.original.mp3'),x.audio);
+  assert.deepEqual(x.bytes(x.work+'002.mp3'),x.sample);
+  x.unchanged();
+  x.cli();
+  assert.equal(x.read('Audio/Alignment.json').bill.spent,4);
+  assert.equal(x.read('posts'),4);
 });

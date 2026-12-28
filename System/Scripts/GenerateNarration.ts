@@ -183,7 +183,25 @@ export function reviewedTail(script:string, tracks:[Raw,Raw], duration:number, p
   return [copy,structuredClone(copy)];
 }
 
-function validate(file: string, format: string, script: string, alignment: Raw, normalized: Raw, language: string, reviewed?:string, wordMs?:number) {
+type Residual={run:string; receipt:string; samples:number; speechMs:number};
+type Verified=Residual & {project:string; id:string; historyId:string; audioHash:string; replacement:boolean};
+
+// A receipt identifies the reviewed tracks as well as the exact paid attempt.
+function verifyReceipt(folder:string,entry:any) {
+  const v:Verified=entry.residual;
+  const path=join(folder,'Receipts',(v.replacement?'EL-015-':'EL-014-')+v.run+'-'+v.id+'.json');
+  const raw=checkedEntry(path);
+  const {timing,residual,replacement,review,...paid}=entry;
+  check(v.project===review.project && v.run===entry.run && v.id===entry.id &&
+    v.historyId===entry.historyId && v.audioHash===entry.audioHash &&
+    sha(readFileSync(path))===v.receipt && isDeepStrictEqual(paid,raw.entry) &&
+    sha(Buffer.from(raw.response.audio_base64,'base64'))===v.audioHash &&
+    isDeepStrictEqual(timing.alignment,raw.response.alignment) &&
+    isDeepStrictEqual(timing.normalized_alignment,raw.response.normalized_alignment),
+    'Изменились данные допуска EL-016');
+}
+
+function validate(file: string, format: string, script: string, alignment: Raw, normalized: Raw, language: string, reviewed?:string, wordMs?:number, residual?:Verified, finalEnd?:number) {
   const bin = 'node_modules/@remotion/compositor-win32-x64-msvc/';
   const probe = JSON.parse(execFileSync(bin+'ffprobe.exe', ['-v','error','-show_streams','-of','json',file],
     {windowsHide:true, stdio: 'pipe'}).toString());
@@ -194,7 +212,22 @@ function validate(file: string, format: string, script: string, alignment: Raw, 
   execFileSync(bin+'ffmpeg.exe', ['-v','error','-xerror','-i',file,'-f','null','-'], {stdio:'pipe', windowsHide:true});
   // A short, demonstrably silent PCM tail is part of the recording, not missing speech.
   let pcm:Buffer|undefined;
+  let approvedEnd=finalEnd;
+  if(residual) {
+    const rate=Number(stream.sample_rate), end=alignment.character_end_times_seconds.at(-1)!;
+    const letter=alignment.characters.reduce((last,c,i)=>/[\p{L}\p{N}]/u.test(c)?i:last,-1);
+    const speech=residual.speechMs/1000;
+    pcm=decode(file);
+    check(!reviewed && stream.channels===1 && residual.audioHash===sha(readFileSync(file)) &&
+      isDeepStrictEqual(alignment,normalized) && letter>=0 && alignment.characters.every((c,i)=>
+        !/[\p{L}\p{N}]/u.test(c) || alignment.character_end_times_seconds[i]>alignment.character_start_times_seconds[i]) &&
+      integer(residual.speechMs) && speech>=alignment.character_end_times_seconds[letter] && speech<=end &&
+      pcm.length===residual.samples*2 && end<residual.samples/rate && duration-end>0.1 &&
+      Math.abs(duration-residual.samples/rate)<=0.1,'Не подтверждены границы EL-016');
+    approvedEnd=end;
+  }
   const silentTail=(end:number)=>{
+    if(approvedEnd!==undefined && end===approvedEnd) return true;
     if(stream.channels!==1 || end<=0) return false;
     return silentPcmTail(pcm??=decode(file),Number(stream.sample_rate),duration,end);
   };
@@ -415,8 +448,17 @@ function current(audio: string, manifest: string, input: Input) {
     && b && integer(b.spent) && integer(b.base) && integer(b.budget), 'Изменён или не опознан результат, проверьте Audio');
   if (entry.hash === input.hash) {
     const t = entry.timing;
+    if(entry.residual) verifyReceipt(resolve(manifest,'../..'),entry);
+    if(entry.finalEnd!==undefined) {
+      const last=entry.joins.at(-1), folder=resolve(manifest,'..');
+      const segment=checkedEntry(join(folder,'Segments',last.id+'.json'));
+      verifyReceipt(folder,segment);
+      check(last.audioHash===segment.audioHash && last.samples===segment.residual.samples &&
+        entry.finalEnd===last.start+segment.timing.alignment.character_end_times_seconds.at(-1),
+        'Изменился последний сегмент EL-016');
+    }
     check(isDeepStrictEqual(t, validate(audio, input.settings.outputFormat, input.text,
-      t.alignment, t.normalized_alignment, input.settings.language)), 'Не пройдена проверка сохранённой разметки');
+      t.alignment, t.normalized_alignment, input.settings.language,undefined,undefined,entry.residual,entry.finalEnd)), 'Не пройдена проверка сохранённой разметки');
   }
   return {hash: entry.hash as string, bill: b as Bill, checksum, entry};
 }
@@ -640,13 +682,18 @@ function assemble(work:string, file:string, input:Input, pieces:Piece[]) {
   const [,hz,kbps] = s.outputFormat.split('_');
   const rate=Number(hz), chunks:Buffer[]=[];
   const original=rawTrack(), normalized=rawTrack();
-  let cursor=0, offset=0, tail=0;
+  let cursor=0, offset=0, tail=0, finalEnd:number|undefined;
   const joins=pieces.map((part,i)=>{
     const base=join(work,part.id), data=checkedEntry(base+'.json');
     const pcm=decode(base+'.mp3'), samples=pcm.length/2;
     check(data.hash===part.hash && data.timing.channels===1 && samples>0,'Проверьте сегмент '+part.id);
     // Only an explicitly reviewed recording may have context leakage after the last word.
     const muted=input.muteTailMs?.[data.audioHash] ?? 0;
+    if(data.residual) {
+      verifyReceipt(resolve(work,'..'),data);
+      check(!muted && samples===data.residual.samples,'Изменён PCM EL-016');
+
+    }
     if (muted) muteReviewedTail(pcm,rate,muted);
     check(Math.abs(pcm.readInt16LE(0))<512 && Math.abs(pcm.readInt16LE(pcm.length-2))<512,
       'Резкая граница аудио. Прослушайте начало и конец сегмента '+part.id);
@@ -664,6 +711,7 @@ function assemble(work:string, file:string, input:Input, pieces:Piece[]) {
     const start=(cursor+pause)/rate, end=(cursor+pause+samples)/rate;
     for (const track of [original,normalized]) append(track,gap,cursor/rate,start);
     append(original,data.timing.alignment,start,end);
+    if(data.residual && i===pieces.length-1) finalEnd=original.character_end_times_seconds.at(-1);
     append(normalized,data.timing.normalized_alignment,start,end);
     if(pause) chunks.push(Buffer.alloc(pause*2));
     chunks.push(pcm);
@@ -684,8 +732,8 @@ function assemble(work:string, file:string, input:Input, pieces:Piece[]) {
   const decoded=decode(file);
   check(decoded.length>=cursor*2 && decoded.length-cursor*2<rate*0.002,'Изменилась длина PCM при кодировании');
   for(let j=cursor*2;j<decoded.length;j+=2) check(Math.abs(decoded.readInt16LE(j))<104,'Непредвиденный хвост MP3');
-  const t=validate(file,s.outputFormat,text,original,normalized,s.language);
-  return {timing:t,joins,decodedDuration:decoded.length/2/rate,mastering};
+  const t=validate(file,s.outputFormat,text,original,normalized,s.language,undefined,undefined,undefined,finalEnd);
+  return {timing:t,joins,finalEnd,decodedDuration:decoded.length/2/rate,mastering};
 }
 
 // EL-014. Only an isolated end mismatch on two intact, identical tracks is deferrable.
@@ -707,22 +755,29 @@ function localEnd(error:unknown, raw:any, text:string, file:string) {
   return end>0 && end<duration-.1 && end<pcm;
 }
 
-type Review={id?:string; hash?:string; ms?:number};
+type Review={id?:string; hash?:string; ms?:number; residual?:Residual};
 const receiptName=(run:string,id:string)=>'EL-014-'+run+'-'+id+'.json';
 
 function deferredPair(folder:string, base:string, p:Piece, run:string, budget:number|undefined, review?:Review) {
   if(!existsSync(base+'.json')) return;
-  const {deferred,checksum,replacement,...data}=checkedEntry(base+'.json');
+  const priorDigest=sha(readFileSync(base+'.json'));
+  const {deferred,replacement,...data}=checkedEntry(base+'.json');
   if(!deferred) return;
   check(!existsSync(lock),'Незавершённое списание');
   const receipt=join(folder,'Receipts',receiptName(run,p.id));
   const raw=checkedEntry(receipt), state:Snapshot=JSON.parse(read(checkpoint));
   validateState(state);
+  const individual=review?.id===p.id ? review?.residual : undefined;
+  const tmpReview=join(folder,'.EL-016-'+run+'-'+p.id);
+  check(individual || !existsSync(tmpReview),'Повторите прерванный допуск EL-016');
+  const alternate=individual && replacement?.error && individual.receipt===replacement.receipt;
+  const archive=attemptPath(folder,run,p.id);
+  const originalAudio=alternate ? archive+'.original.mp3' : base+'.mp3';
   const {bill:b}=data;
   check(data.id===p.id && data.run===run && data.hash===p.hash && deferred.text===p.text &&
     isDeepStrictEqual(data.context,p.context) && isDeepStrictEqual(data.settings,p.settings) &&
     isDeepStrictEqual(data,raw.entry) && sha(readFileSync(receipt))===deferred.receipt &&
-    sha(readFileSync(base+'.mp3'))===data.audioHash &&
+    sha(readFileSync(originalAudio))===data.audioHash &&
     sha(Buffer.from(raw.response.audio_base64,'base64'))===data.audioHash &&
     integer(b.cost) && integer(b.spent) && b.spent<=(budget??b.budget) &&
     state.fingerprint===deferred.key && state.reset===deferred.reset &&
@@ -730,6 +785,38 @@ function deferredPair(folder:string, base:string, p:Piece, run:string, budget:nu
     'Несогласованная очередь EL-014 '+p.id);
   if(review && (!review.id || review.id===p.id)) {
     const attempt={at:new Date().toISOString(),hash:review.hash,wordMs:review.ms};
+    if(individual) {
+      const chosen=alternate?checkedEntry(archive+'.json'):raw;
+      const item=chosen.entry, audio=alternate?archive+'.mp3':originalAudio;
+      const active=sha(readFileSync(base+'.mp3'));
+      check(individual.run===run && review.hash===item.audioHash && item.hash===p.hash &&
+        (active===data.audioHash || (alternate && active===item.audioHash)) &&
+        isDeepStrictEqual(item.settings,p.settings) && isDeepStrictEqual(item.context,p.context) &&
+        state.quota-state.accountUsed<=item.bill.before-item.bill.cost &&
+        state.fingerprint===client().fingerprint && !existsSync(checkpoint+'.tmp'),
+        'Не подтверждены попытка или оплата EL-016');
+      const residual:Verified={...individual,id:p.id,project:deferred.project,historyId:item.historyId,
+        audioHash:item.audioHash,replacement:!!alternate};
+      const timing=validate(audio,item.settings.outputFormat,p.text,chosen.response.alignment,
+        chosen.response.normalized_alignment,item.settings.language,undefined,undefined,residual);
+      const entry={...item,replacement,timing,residual,review:{...deferred,attempt}};
+      verifyReceipt(folder,entry);
+      // The archived pair permits replay after either rename. Commit metadata last.
+      const tmp=tmpReview;
+      check(!existsSync(lock) && isDeepStrictEqual(state,JSON.parse(read(checkpoint))) && sha(readFileSync(base+'.json'))===priorDigest,'Очередь изменилась');
+      if(!existsSync(tmp)) writeEntry(tmp,entry);
+      const staged=checkedEntry(tmp);
+      entry.review.attempt.at=staged.review.attempt.at;
+      check(isDeepStrictEqual(staged,JSON.parse(JSON.stringify(entry))),'Конфликт допуска EL-016');
+      if(alternate && active!==item.audioHash) {
+        preserve(tmp+'.mp3',audio);
+        renameSync(tmp+'.mp3',base+'.mp3');
+      }
+      check(sha(readFileSync(base+'.mp3'))===item.audioHash && !existsSync(lock),'Конфликт MP3 EL-016');
+      renameSync(tmp,base+'.json');
+      console.log(p.id,'Успешно EL-016',item.historyId);
+      return;
+    }
     let result;
     try {
       result=validate(base+'.mp3',data.settings.outputFormat,p.text,raw.response.alignment,
@@ -742,7 +829,7 @@ function deferredPair(folder:string, base:string, p:Piece, run:string, budget:nu
     const {project,text,reason,receipt:receiptHash,attempts}=deferred;
     check(!existsSync(lock),'Идёт платная операция');
     writeEntry(tmp,{...data,replacement,...(result ? {timing:result,review:{project,text,reason,receipt:receiptHash,attempts,attempt}} : {deferred})});
-    check(checkedEntry(base+'.json').checksum===checksum,'Очередь изменилась');
+    check(sha(readFileSync(base+'.json'))===priorDigest,'Очередь изменилась');
     renameSync(tmp,base+'.json');
     if(result) return;
   }
@@ -776,6 +863,7 @@ async function segmented(dir:string,input:Input,folder:string,audio:string,manif
       if(sha(readFileSync(base+'.mp3'))!==row.audioHash) {
         check(force===row.id,'Повреждение '+row.id+'. Восстановите из Git или явно укажите --regenerate '+row.id);
       }
+      if(data.residual) verifyReceipt(folder,data);
       records.set(row.id,data);
     }
   } else check(!prior.length,'Отсутствуют ранее оплаченные Segments. Восстановите из Git');
@@ -815,6 +903,8 @@ async function segmented(dir:string,input:Input,folder:string,audio:string,manif
     const meta=join(work,p.id+'.json');
     if(!existsSync(meta)) {gap=true; continue;}
     const row=checkedEntry(meta);
+    if(row.residual) check(row.run===run && row.residual.project===input.hash && row.id===p.id &&
+      !input.muteTailMs?.[row.audioHash],'Изменился запуск EL-016');
     if(row.run!==run) continue;
     let original=row;
     if(row.replacement) {
@@ -822,14 +912,15 @@ async function segmented(dir:string,input:Input,folder:string,audio:string,manif
       original=checkedEntry(path+'.original.json');
       const next=checkedEntry(path+'.json').entry;
       const r=row.replacement;
+      const selected=r.error && !row.residual?.replacement ? original : next;
       check(original.deferred && original.historyId===r.originalId && original.run===run &&
         original.hash===p.hash && next.run===run && next.hash===p.hash && next.id===p.id &&
         original.deferred.receipt===sha(readFileSync(join(archive,receiptName(run,p.id)))) &&
         original.audioHash===sha(readFileSync(path+'.original.mp3')) &&
         next.audioHash===sha(readFileSync(path+'.mp3')) && r.receipt===sha(readFileSync(path+'.json')) &&
         next.historyId!==original.historyId && next.historyId===r.historyId &&
-        row.historyId===(r.error?original:next).historyId && row.audioHash===(r.error?original:next).audioHash &&
-        isDeepStrictEqual(row.bill,(r.error?original:next).bill) && integer(next.bill.cost),
+        row.historyId===selected.historyId && row.audioHash===selected.audioHash &&
+        isDeepStrictEqual(row.bill,selected.bill) && integer(next.bill.cost),
         'Конфликт оплаченных попыток EL-015');
       extras.push(next);
     }
@@ -853,8 +944,15 @@ async function segmented(dir:string,input:Input,folder:string,audio:string,manif
   const jobs=pieces.map(p=>{
     const match=[...records.entries()].find(([,d])=>d.hash===p.hash);
     if(match) records.delete(match[0]);
+    if(match?.[1].residual) check(match[0]===p.id && match[1].residual.project===input.hash,
+      'Нужна новая индивидуальная проверка EL-016 для изменённого проекта');
     const reuse=p.id===force?undefined:match;
     const base=join(work,p.id);
+    if(review?.residual && review.id===p.id) {
+      const row=checkedEntry(base+'.json');
+      check(row.deferred.project===input.hash && !input.muteTailMs?.[review.hash!] &&
+        !existsSync(pending) && isDeepStrictEqual(input,inputs(dir)),'Изменился проект EL-016');
+    }
     const held=deferredPair(folder,base,p,run,input.approvedBudget,review);
     if(held) {
       waiting.push(p.id);
@@ -1125,7 +1223,16 @@ async function main() {
       check(/^\d{3,}$/.test(id) && args.length>=5,'Укажите номер и подтверждение');
     }
   }
+  let residual:Residual|undefined;
   let reviewed:string|undefined;
+  if(batch && id && args[3]==='--verified-residual') {
+    check(args.length===10 && args[9]==='--complete-clean' &&
+      args.slice(4,7).every(s=>/^[a-f0-9]{64}$/.test(s)) && args.slice(7,9).every(s=>/^[1-9]\d*$/.test(s)),
+      'Нужны run, SHA-256 MP3 и ответа, граница речи (мс), отсчёты PCM и --complete-clean');
+    reviewed=args[5];
+    residual={run:args[4],receipt:args[6],speechMs:Number(args[7]),samples:Number(args[8])};
+    args.splice(3);
+  }
   let wordMs:number|undefined;
   if(args[0]==='--project' && args[2]==='--recover' &&
     ((args.length===5 && args[3]==='--complete-ending') || (args.length===6 && args[3]==='--reviewed-tail'))){
@@ -1184,7 +1291,7 @@ async function main() {
   const old = current(audio, manifest, input);
   check(input.segmented || (!batch && !defer && !existsSync(join(folder,'.narration-work'))),'Нужен посегментный режим');
   if (input.segmented) {
-    await segmented(dir,input,folder,audio,manifest,old,dry,force,confirmation,defer,batch?{id,hash:reviewed,ms:wordMs}:undefined,replace);
+    await segmented(dir,input,folder,audio,manifest,old,dry,force,confirmation,defer,batch?{id,hash:reviewed,ms:wordMs,residual}:undefined,replace);
   } else {
     check(!replace && !force && !existsSync(join(folder,'Segments')), 'Проверьте режим segmented');
     if (old?.hash === hash) {
