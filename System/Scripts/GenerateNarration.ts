@@ -138,6 +138,16 @@ export function reviewedEnding(script:string, tracks:[Raw,Raw], duration:number,
   return [derive(tracks[0]),derive(tracks[1])];
 }
 
+// Silence starts at the first sample after the decay, not at the MP3 container boundary.
+function silentPcmTail(pcm:Buffer, rate:number, duration:number, end:number) {
+  const samples=pcm.length/2, nearest=Math.round(end*rate);
+  // Preserve exact sample boundaries after converting samples to seconds and back.
+  const from=nearest/rate===end ? nearest : Math.floor(end*rate);
+  if(end<=0 || samples<=from || samples-from>rate*0.45 || Math.abs(duration-samples/rate)>0.1) return false;
+  for(let i=from;i<samples;i++) if(Math.abs(pcm.readInt16LE(i*2))>8) return false;
+  return true;
+}
+
 // EL-013: the reviewer locates the word boundary. PCM can only veto it and bound the decay.
 export function reviewedTail(script:string, tracks:[Raw,Raw], duration:number, pcm:Buffer, rate:number,
     audioHash:string, reviewed:string, wordMs:number):[Raw,Raw] {
@@ -166,11 +176,10 @@ export function reviewedTail(script:string, tracks:[Raw,Raw], duration:number, p
     check(high<=ceiling,'Неоднозначный звук после слова');
     ceiling=Math.max(8,high);
   }
-  check(peak>104 && end>cut && samples-end>=rate*0.03 && end/rate<=duration &&
-    end/rate>=duration-0.1,'Нет подтверждённого затухания');
+  check(peak>104 && end>cut && samples-end>=rate*0.03 && end/rate<=duration,'Нет подтверждённого затухания');
   const copy={characters:[...a.characters],character_start_times_seconds:[...starts.slice(0,n),word],
     character_end_times_seconds:[...ends.slice(0,n-1),word,end/rate]};
-  timing(copy,duration,()=>false);
+  timing(copy,duration,last=>silentPcmTail(pcm,rate,duration,last));
   return [copy,structuredClone(copy)];
 }
 
@@ -187,15 +196,11 @@ function validate(file: string, format: string, script: string, alignment: Raw, 
   let pcm:Buffer|undefined;
   const silentTail=(end:number)=>{
     if(stream.channels!==1 || end<=0) return false;
-    pcm??=decode(file);
-    const rate=Number(stream.sample_rate), from=Math.floor(end*rate), samples=pcm.length/2;
-    if(samples<=from || samples-from>rate*0.45 || Math.abs(duration-samples/rate)>0.1) return false;
-    for(let i=from;i<samples;i++) if(Math.abs(pcm.readInt16LE(i*2))>8) return false;
-    return true;
+    return silentPcmTail(pcm??=decode(file),Number(stream.sample_rate),duration,end);
   };
   if(reviewed) {
     check(stream.channels===1,'Нужен моно MP3');
-    const args=[script,[alignment,normalized] as [Raw,Raw],duration,decode(file),
+    const args=[script,[alignment,normalized] as [Raw,Raw],duration,pcm=decode(file),
       Number(stream.sample_rate),sha(readFileSync(file)),reviewed] as const;
     [alignment,normalized]=wordMs===undefined ? reviewedEnding(...args) : reviewedTail(...args,wordMs);
   }

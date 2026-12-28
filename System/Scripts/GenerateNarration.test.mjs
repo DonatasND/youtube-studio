@@ -104,6 +104,23 @@ test('EL-013 rejects ambiguous tails, disordered or inconsistent tracks and wron
   }
 });
 
+for(const duration of [.96,.992653]) test('EL-013 short exclamation with quiet tail, MP3 '+duration,()=>{
+  const a={characters:[...'Мам!'],character_start_times_seconds:[0,.08,.16,.36],
+    character_end_times_seconds:[.08,.16,.36,.56]};
+  const pcm=Buffer.alloc(960*2);
+  pcm.writeInt16LE(1600,600*2);
+  for(let i=640;i<767;i++) pcm.writeInt16LE(800-i,2*i);
+  pcm.writeInt16LE(8,900*2);
+  const run=(d=duration)=>reviewedTail('Мам!',[a,structuredClone(a)],d,pcm,1000,hash,hash,640);
+  const [x,y]=run();
+  assert.deepEqual(x,y);
+  assert.deepEqual(x.character_end_times_seconds,[.08,.16,.64,.767]);
+  assert.deepEqual(x.character_start_times_seconds,[0,.08,.16,.64]);
+  assert.throws(()=>run(1.061));
+  pcm.writeInt16LE(9,900*2);
+  assert.throws(()=>run());
+});
+
 // Preload in the isolated CLI process. No request is forwarded to the network.
 const realMedia=process.env.STUDIO_REAL_MEDIA==='1';
 function mockCodecs(fs,child,sync) {
@@ -267,12 +284,13 @@ test('early end with quiet PCM keeps original marks',{skip:realMedia},t=>{
   assert.equal(read('Audio/Alignment.json').timing.alignment.character_end_times_seconds[2],.8);
 });
 
-test('EL-013 offline recovery, archive, reuse and global joins',{skip:realMedia},t=>{
+for(const extra of [0,6615]) test('EL-013 offline recovery, archive, reuse and global joins, extra samples '+extra,{skip:realMedia},t=>{
   const {cli,file,read}=fixture(t,true);
   const pcm=readFileSync(file('sample.mp3'));
   pcm.fill(0,2*39690);
   for(let i=39690;i<41895;i++) pcm.writeInt16LE(Math.floor((41895-i)/6),2*i);
-  writeFileSync(file('sample.mp3'),pcm);
+  const first=Buffer.concat([pcm,Buffer.alloc(2*extra)]);
+  writeFileSync(file('sample.mp3'),first);
   cli([],'early',/100 мс/);
   const path='Audio/.narration-pending/response.json';
   const original=readFileSync(file(path)), sha=read(path).entry.audioHash;
@@ -285,10 +303,19 @@ test('EL-013 offline recovery, archive, reuse and global joins',{skip:realMedia}
   assert.equal(read('posts'),1);
   assert.equal(read('System/ElevenLabs.json').used,1);
   assert.deepEqual(readFileSync(file('Audio/Receipts/'+sha+'.json')),original);
-  assert.deepEqual(readFileSync(file('Audio/.narration-work/001.mp3')),pcm);
+  assert.deepEqual(readFileSync(file('Audio/.narration-work/001.mp3')),first);
+  writeFileSync(file('sample.mp3'),pcm);
   cli();
   const result=read('Audio/Alignment.json');
   assert.equal(result.timing.words[0].end,.9);
+  assert.equal(result.timing.sentences[0].end,(41895-53)/44100);
+  assert.equal(result.joins[0].samples,44100+extra);
+  const quiet=(data,reverse)=>{
+    let n=0;
+    while(Math.abs(data.readInt16LE(reverse?data.length-2-2*n:2*n))<104) n++;
+    return n;
+  };
+  assert.equal(quiet(first,true)+result.joins[1].pauseSamples+quiet(pcm,false),Math.round(.32*44100));
   assert.equal(result.timing.words[1].start,result.joins[1].start);
   assert.deepEqual(result.timing.alignment,result.timing.normalized_alignment);
   assert.equal(read('posts'),2);
