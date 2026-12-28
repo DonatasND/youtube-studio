@@ -124,6 +124,15 @@ for(const duration of [.96,.992653]) test('EL-013 short exclamation with quiet t
 // Preload in the isolated CLI process. No request is forwarded to the network.
 const realMedia=process.env.STUDIO_REAL_MEDIA==='1';
 function mockCodecs(fs,child,sync) {
+  const rename=fs.renameSync;
+  fs.renameSync=(src,dest)=>{
+    if(process.env.FAULT==='installed' && src.endsWith('install1')) {
+      rename(src,dest);
+      throw Error('after install');
+    }
+    if(src.endsWith('install'+process.env.FAULT)) throw Error('interrupted install');
+    return rename(src,dest);
+  };
   // Treat fixture bytes as mono PCM. Test the actual join logic, not the codecs.
   child.execFileSync=(cmd,args,{input})=>{
     if(args.includes('libmp3lame')) return fs.writeFileSync(args.at(-1),input);
@@ -154,6 +163,7 @@ function offline(fs) {
       return Response.json({audio_base64:fs.readFileSync('sample.mp3','base64'),alignment,
         normalized_alignment:alignment},{headers:{'character-cost':'1','history-item-id':String(n+1)}});
     }
+    if(process.env.FAULT==='before') throw Error('offline before POST');
     if(pathname==='/v1/models') return Response.json([{model_id:'test',can_do_text_to_speech:true,
       max_characters_request_subscribed_user:100,languages:[{language_id:'ru'}],
       model_rates:{character_cost_multiplier:1,cost_discount_multiplier:1}}]);
@@ -220,6 +230,7 @@ print(subprocess.check_output([root/'ffprobe.exe','-v','error','-show_streams','
     assert.equal(res.status,error?1:0,res.error?.message??res.stderr);
     if(error) assert.match(res.stderr,error);
     assert.ok(!existsSync(file('Export')),'unexpected subtitle export');
+    return res.stdout;
   }
   cli(['--dry-run','--confirm-limit','unlimited','--used','0']);
   return {cli,file,read:name=>JSON.parse(readFileSync(file(name),'utf8'))};
@@ -432,4 +443,107 @@ test('missing response keeps lock and prevents repeat POST',t=>{
   assert.ok(existsSync(file('System/ElevenLabs.json.pending')));
   assert.ok(existsSync(file('Audio/.narration-pending/request.json')));
   assert.equal(read('posts'),1);
+});
+
+const replace=['--replace-deferred','002'];
+function queued(t,budget=6) {
+  const x=fixture(t,true);
+  const project=x.read('Project.json');
+  project.narration.approvedBudget=budget;
+  writeFileSync(x.file('Project.json'),JSON.stringify(project));
+  writeFileSync(x.file('Script.md'),'[A]\nДа.\n[B]\nВы?\n[A]\nОн.');
+  x.cli(['--defer'],'middle',/Сборка заблокирована/);
+  const bytes=name=>readFileSync(x.file(name));
+  const work='Audio/.narration-work/';
+  const row=x.read(work+'002.json');
+  const originals=()=>['001.json','001.mp3','003.json','003.mp3'].map(n=>bytes(work+n))
+    .concat(bytes('Audio/Receipts/EL-014-'+row.run+'-002.json'));
+  const paid=originals();
+  const audio=bytes(work+'002.mp3');
+  const sample=Buffer.from(audio);
+  sample.fill(0,0,5000);
+  writeFileSync(x.file('sample.mp3'),sample);
+  const preview=()=>x.cli([...replace,'--dry-run']).trim().split(/\s+/).at(-1);
+  return {...x,work,row,preview,bytes,audio,sample,unchanged:()=>assert.deepEqual(originals(),paid)};
+}
+
+test('EL-015 preview, bound approval and preflight interruption',{skip:realMedia},t=>{
+  const x=queued(t), y=queued(t);
+  const token=x.preview();
+  assert.match(token,/^[a-f0-9]{64}$/);
+  assert.equal(token,x.preview());
+  x.cli(replace,'',/одноразовое/);
+  const script=x.bytes('Script.md');
+  writeFileSync(x.file('Script.md'),'[A]\nДа.\n[B]\nВы?\n[A]\nМы.');
+  x.cli([...replace,'--authorize-once',token],'',/Несогласованная очередь|Возобновите/);
+  writeFileSync(x.file('Script.md'),script);
+  x.cli([...replace,'--authorize-once',y.preview()],'',/не соответствует/);
+  x.cli(['--replace-deferred','001','--authorize-once',token],'',/очереди/);
+  x.cli([...replace,'--authorize-once',token],'before',/Автоповтора нет/);
+  assert.equal(x.preview(),token);
+  assert.equal(x.read('posts'),3);
+  assert.equal(x.read('System/ElevenLabs.json').used,3);
+  x.unchanged();
+});
+
+for(const fault of ['','history','0','1','installed']) test('EL-015 single charge, archive and install '+(fault||'normal'),{skip:realMedia},t=>{
+  const x=queued(t);
+  const args=[...replace,'--authorize-once',x.preview()];
+  x.cli(args,fault,fault?/Автоповтора нет/:undefined);
+  if(fault){
+    x.cli(args,'',/Незавершённое списание/);
+    x.cli(['--recover']);
+  }
+  x.cli(['--recover']);
+  x.cli(args,'',/очереди/);
+  const active=x.read(x.work+'002.json');
+  assert.equal(active.run,x.row.run);
+  assert.equal(active.hash,x.row.hash);
+  assert.equal(active.historyId,'4');
+  assert.equal(active.deferred,undefined);
+  const archive='Audio/Receipts/EL-015-'+active.run+'-002';
+  assert.deepEqual(x.bytes(archive+'.original.mp3'),x.audio);
+  assert.deepEqual(x.read(archive+'.original.json'),x.row);
+  assert.deepEqual(x.bytes(archive+'.mp3'),x.sample);
+  assert.equal(x.read(archive+'.json').entry.historyId,'4');
+  assert.deepEqual(x.bytes(x.work+'002.mp3'),x.sample);
+  x.unchanged();
+  x.cli();
+  assert.equal(x.read('Audio/Alignment.json').bill.spent,4);
+  assert.equal(x.read('System/ElevenLabs.json').used,4);
+  assert.equal(x.read('posts'),4);
+});
+
+test('EL-015 repeat defect stays blocked, both charges retained',{skip:realMedia},t=>{
+  const x=queued(t);
+  const args=[...replace,'--authorize-once',x.preview()];
+  x.cli(args,'late');
+  x.cli(args,'',/уже использована/);
+  x.cli(['--resolve']);
+  x.cli([],'',/Сборка заблокирована/);
+  assert.ok(!existsSync(x.file('Audio/Alignment.json')));
+  const row=x.read(x.work+'002.json');
+  assert.ok(row.deferred && row.replacement.error);
+  assert.deepEqual(x.bytes(x.work+'002.mp3'),x.audio);
+  assert.deepEqual(x.bytes('Audio/Receipts/EL-015-'+row.run+'-002.mp3'),x.sample);
+  assert.equal(x.read('System/ElevenLabs.json').used,4);
+  assert.equal(x.read('posts'),4);
+  x.unchanged();
+});
+
+test('EL-015 uncertain POST blocks replay and assembly',{skip:realMedia},t=>{
+  const x=queued(t);
+  const args=[...replace,'--authorize-once',x.preview()];
+  x.cli(args,'lost',/Автоповтора нет/);
+  x.cli(['--recover'],'',/Автоповтора нет/);
+  x.cli(args,'',/Незавершённое списание/);
+  x.cli([],'',/Незавершённое списание/);
+  assert.equal(x.read('posts'),4);
+  x.unchanged();
+});
+
+test('EL-015 cannot exceed approved budget',{skip:realMedia},t=>{
+  const x=queued(t,3);
+  x.cli([...replace,'--dry-run'],'',/Превышен бюджет/);
+  assert.equal(x.read('posts'),3);
 });
