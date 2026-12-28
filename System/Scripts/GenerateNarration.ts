@@ -138,7 +138,43 @@ export function reviewedEnding(script:string, tracks:[Raw,Raw], duration:number,
   return [derive(tracks[0]),derive(tracks[1])];
 }
 
-function validate(file: string, format: string, script: string, alignment: Raw, normalized: Raw, language: string, reviewed?:string) {
+// EL-013: the reviewer locates the word boundary. PCM can only veto it and bound the decay.
+export function reviewedTail(script:string, tracks:[Raw,Raw], duration:number, pcm:Buffer, rate:number,
+    audioHash:string, reviewed:string, wordMs:number):[Raw,Raw] {
+  const samples=pcm.length/2, word=wordMs/1000, cut=Math.floor(word*rate);
+  const a=tracks[0], n=a.characters.length-1;
+  const {ends,starts,text}=timing(a,duration,()=>true);
+  check(/^[a-f0-9]{64}$/.test(reviewed) && reviewed===audioHash && isDeepStrictEqual(a,tracks[1]) &&
+    text===script && n>0 && /^[.!?…]$/u.test(a.characters[n]) && /[\p{L}\p{N}]/u.test(a.characters[n-1]) &&
+    starts[n]===ends[n-1] && ends[n]>starts[n] && ends[n-1]>starts[n-1] &&
+    Number.isSafeInteger(wordMs) && ends[n]<word && word<Math.min(duration,samples/rate) &&
+    Math.abs(duration-samples/rate)<=0.1 && ends[n]<duration-0.1 &&
+    samples/rate-ends[n]<=0.45 && samples/rate-ends[n]>0.1,'Не подтверждена граница последнего слова');
+  const level=(i:number)=>Math.abs(pcm.readInt16LE(i*2));
+  let peak=0, end=cut;
+  for(let i=Math.floor(ends[n]*rate);i<cut;i++) peak=Math.max(peak,level(i));
+  // Only a soft, fading residue followed by sustained digital quiet.
+  let ceiling=Math.min(512,peak/4);
+  const block=Math.ceil(rate*0.02);
+  for(let i=cut;i<samples;i+=block) {
+    let high=0;
+    for(let j=i;j<Math.min(i+block,samples);j++) {
+      const value=level(j);
+      if(value>8) end=j+1;
+      high=Math.max(high,value);
+    }
+    check(high<=ceiling,'Неоднозначный звук после слова');
+    ceiling=Math.max(8,high);
+  }
+  check(peak>104 && end>cut && samples-end>=rate*0.03 && end/rate<=duration &&
+    end/rate>=duration-0.1,'Нет подтверждённого затухания');
+  const copy={characters:[...a.characters],character_start_times_seconds:[...starts.slice(0,n),word],
+    character_end_times_seconds:[...ends.slice(0,n-1),word,end/rate]};
+  timing(copy,duration,()=>false);
+  return [copy,structuredClone(copy)];
+}
+
+function validate(file: string, format: string, script: string, alignment: Raw, normalized: Raw, language: string, reviewed?:string, wordMs?:number) {
   const bin = 'node_modules/@remotion/compositor-win32-x64-msvc/';
   const probe = JSON.parse(execFileSync(bin+'ffprobe.exe', ['-v','error','-show_streams','-of','json',file],
     {windowsHide:true, stdio: 'pipe'}).toString());
@@ -159,8 +195,9 @@ function validate(file: string, format: string, script: string, alignment: Raw, 
   };
   if(reviewed) {
     check(stream.channels===1,'Нужен моно MP3');
-    [alignment,normalized]=reviewedEnding(script,[alignment,normalized],duration,decode(file),
-      Number(stream.sample_rate),sha(readFileSync(file)),reviewed);
+    const args=[script,[alignment,normalized] as [Raw,Raw],duration,decode(file),
+      Number(stream.sample_rate),sha(readFileSync(file)),reviewed] as const;
+    [alignment,normalized]=wordMs===undefined ? reviewedEnding(...args) : reviewedTail(...args,wordMs);
   }
   const {text, starts, ends, offsets, delta} = timing(alignment, duration, silentTail);
   const norm = timing(normalized, duration, silentTail);
@@ -738,7 +775,7 @@ async function confirmCharge(api:Api, state:Snapshot, historyId:string, requestI
 }
 
 // Both the live call and --recover finish from the same durable receipt. No POST here.
-async function recover(dir:string, pending:string, folder:string, reviewed?:string) {
+async function recover(dir:string, pending:string, folder:string, reviewed?:string, wordMs?:number) {
   const receipt=join(pending,'response.json'), record=join(pending,'request.json');
   const staged=join(pending,'new0'), manifest=join(pending,'new1');
   const installed=join(pending,'installed.json');
@@ -771,6 +808,7 @@ async function recover(dir:string, pending:string, folder:string, reviewed?:stri
   check(request.hash===job.hash && state.fingerprint===api.fingerprint &&
     (!request.sourceHash || request.sourceHash===source.hash),'Нельзя подтвердить принадлежность операции');
   const raw=existsSync(receipt) ? checkedEntry(receipt) : undefined;
+  check(!reviewed || raw,'Для ручной проверки нужен полный ответ');
   const legacyEntry=raw ? undefined : checkedEntry(manifest);
   const data=raw?.entry ?? legacyEntry;
   check(data.hash===request.hash && data.started===request.started,'Другой оплаченный ответ');
@@ -812,7 +850,7 @@ async function recover(dir:string, pending:string, folder:string, reviewed?:stri
     if(!existsSync(staged)) writeFileSync(staged,bytes,{flag:'wx',flush:true});
     check(sha(readFileSync(staged))===data.audioHash,'Повреждено аудио');
     const timing=validate(staged,data.settings.outputFormat,text,raw.response.alignment,
-      raw.response.normalized_alignment,data.settings.language,reviewed);
+      raw.response.normalized_alignment,data.settings.language,reviewed,wordMs);
     if(reviewed) {
       const archive=join(folder,'Receipts'), saved=join(archive,reviewed+'.json');
       mkdirSync(archive,{recursive:true});
@@ -850,7 +888,13 @@ async function recover(dir:string, pending:string, folder:string, reviewed?:stri
 async function main() {
   const args = process.argv.slice(2);
   let reviewed:string|undefined;
-  if(args.length===5 && args[0]==='--project' && args[2]==='--recover' && args[3]==='--complete-ending'){
+  let wordMs:number|undefined;
+  if(args[0]==='--project' && args[2]==='--recover' &&
+    ((args.length===5 && args[3]==='--complete-ending') || (args.length===6 && args[3]==='--reviewed-tail'))){
+    if(args[3]==='--reviewed-tail'){
+      check(/^[1-9]\d*$/.test(args[5]),'Укажите конец слова в миллисекундах');
+      wordMs=Number(args[5]);
+    }
     reviewed=args[4].toLowerCase();
     check(/^[a-f0-9]{64}$/.test(reviewed),'Укажите SHA-256 прослушанного MP3');
     args.splice(3);
@@ -882,7 +926,7 @@ async function main() {
     validateState(JSON.parse(read(checkpoint)));
   } else migrate();
   if (recovery) {
-    await recover(dir,pending,folder,reviewed);
+    await recover(dir,pending,folder,reviewed,wordMs);
     return;
   }
   check(!existsSync(lock),'Незавершённое списание в студии');

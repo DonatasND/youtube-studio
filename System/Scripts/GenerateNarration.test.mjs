@@ -5,7 +5,7 @@ import {spawnSync, execFileSync} from 'node:child_process';
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {reviewedEnding, timing, muteReviewedTail} from './GenerateNarration.ts';
+import {reviewedTail, reviewedEnding, timing, muteReviewedTail} from './GenerateNarration.ts';
 test('150 ms tail and bounded fade at quiet edge',()=>{
   const pcm=Buffer.alloc(600);
   pcm.writeInt16LE(200,298);
@@ -78,6 +78,32 @@ test('ordinary validation still rejects early end without confirmed silence',()=
   assert.throws(()=>timing(a,1,()=>false));
 });
 
+test('EL-013 rejects ambiguous tails, disordered or inconsistent tracks and wrong review',()=>{
+  const a=track();
+  a.character_end_times_seconds[2]=.86;
+  const pcm=Buffer.alloc(2000);
+  pcm.writeInt16LE(4000,1760);
+  pcm.writeInt16LE(180,1810);
+  const review=(x,y,b=pcm,sha=hash)=>reviewedTail('Да.',[x,y],1,b,1000,hash,sha,900);
+  const original=structuredClone(a);
+  const [x,y]=review(a,a);
+  assert.deepEqual(x,y);
+  assert.deepEqual(a,original);
+  assert.deepEqual(x.character_end_times_seconds,[.3,.9,.906]);
+  assert.throws(()=>review(a,a,pcm,'b'.repeat(64)));
+  assert.throws(()=>review(a,a,Buffer.alloc(2000)));
+  const other=structuredClone(a);
+  other.character_start_times_seconds[1]=.31;
+  assert.throws(()=>review(a,other));
+  other.character_start_times_seconds[1]=.29;
+  assert.throws(()=>review(other,other));
+  for(const [sample,value] of [[907,2000],[931,300],[995,10]]){
+    const noisy=Buffer.from(pcm);
+    noisy.writeInt16LE(value,2*sample);
+    assert.throws(()=>review(a,a,noisy));
+  }
+});
+
 // Preload in the isolated CLI process. No request is forwarded to the network.
 const realMedia=process.env.STUDIO_REAL_MEDIA==='1';
 function mockCodecs(fs,child,sync) {
@@ -105,6 +131,7 @@ function offline(fs) {
       if(process.env.FAULT==='lost') throw Error('missing response');
       const alignment={characters:[...JSON.parse(body).text],character_start_times_seconds:[0,.3,.7],
         character_end_times_seconds:[.3,.7,1]};
+      if(['early','silent'].includes(process.env.FAULT)) alignment.character_end_times_seconds[2]=.8;
       return Response.json({audio_base64:fs.readFileSync('sample.mp3','base64'),alignment,
         normalized_alignment:alignment},{headers:{'character-cost':'1','history-item-id':String(n+1)}});
     }
@@ -229,6 +256,42 @@ test('saved response recovers once without SRT or repeat POST',t=>{
   assert.deepEqual(read('Audio/Alignment.json'),result);
   assert.equal(read('System/ElevenLabs.json').used,1);
   assert.equal(read('posts'),1);
+});
+
+test('early end with quiet PCM keeps original marks',{skip:realMedia},t=>{
+  const {cli,file,read}=fixture(t);
+  const pcm=readFileSync(file('sample.mp3'));
+  pcm.fill(0,2*35280);
+  writeFileSync(file('sample.mp3'),pcm);
+  cli([],'silent');
+  assert.equal(read('Audio/Alignment.json').timing.alignment.character_end_times_seconds[2],.8);
+});
+
+test('EL-013 offline recovery, archive, reuse and global joins',{skip:realMedia},t=>{
+  const {cli,file,read}=fixture(t,true);
+  const pcm=readFileSync(file('sample.mp3'));
+  pcm.fill(0,2*39690);
+  for(let i=39690;i<41895;i++) pcm.writeInt16LE(Math.floor((41895-i)/6),2*i);
+  writeFileSync(file('sample.mp3'),pcm);
+  cli([],'early',/100 мс/);
+  const path='Audio/.narration-pending/response.json';
+  const original=readFileSync(file(path)), sha=read(path).entry.audioHash;
+  cli(['--recover'],'',/100 мс/);
+  cli(['--recover','--reviewed-tail',sha,'800'],'',/граница/);
+  assert.ok(existsSync(file('System/ElevenLabs.json.pending')));
+  const args=['--recover','--reviewed-tail',sha,'900'];
+  cli(args);
+  cli(args);
+  assert.equal(read('posts'),1);
+  assert.equal(read('System/ElevenLabs.json').used,1);
+  assert.deepEqual(readFileSync(file('Audio/Receipts/'+sha+'.json')),original);
+  assert.deepEqual(readFileSync(file('Audio/.narration-work/001.mp3')),pcm);
+  cli();
+  const result=read('Audio/Alignment.json');
+  assert.equal(result.timing.words[0].end,.9);
+  assert.equal(result.timing.words[1].start,result.joins[1].start);
+  assert.deepEqual(result.timing.alignment,result.timing.normalized_alignment);
+  assert.equal(read('posts'),2);
 });
 
 test('missing response keeps lock and prevents repeat POST',t=>{
