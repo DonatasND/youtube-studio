@@ -688,8 +688,70 @@ function assemble(work:string, file:string, input:Input, pieces:Piece[]) {
   return {timing:t,joins,decodedDuration:decoded.length/2/rate,mastering};
 }
 
+// EL-014. Only an isolated end mismatch on two intact, identical tracks is deferrable.
+function localEnd(error:unknown, raw:any, text:string, file:string) {
+  if(!(error instanceof Stop) || !['Длительность расходится с метками более чем на 100 мс',
+    'Повреждены интервалы разметки'].includes(error.message)) return false;
+  const a:Raw=raw.response.alignment;
+  if(!isDeepStrictEqual(a,raw.response.normalized_alignment) || a.characters.join('')!==text) return false;
+  const stream=JSON.parse(execFileSync(bin4.replace('ffmpeg.exe','ffprobe.exe'),
+    ['-v','error','-show_streams','-of','json',file],{windowsHide:true}).toString()).streams[0];
+  const duration=Number(stream.duration), pcm=decode(file).length/2/Number(stream.sample_rate);
+  check(stream.channels===1 && pcm>0 && Math.abs(duration-pcm)<=.1,'Проверьте PCM');
+  const end=a.character_end_times_seconds.at(-1)!;
+  timing(a,Math.max(duration,end),()=>true);
+  if(end>duration+.1) {
+    const start=a.character_start_times_seconds.at(-1)!;
+    return /^[.!?…]$/u.test(a.characters.at(-1)!) && start<Math.min(duration,pcm) && end-start<=.45;
+  }
+  return end>0 && end<duration-.1 && end<pcm;
+}
+
+type Review={id?:string; hash?:string; ms?:number};
+const receiptName=(run:string,id:string)=>'EL-014-'+run+'-'+id+'.json';
+
+function deferredPair(folder:string, base:string, p:Piece, run:string, budget:number|undefined, review?:Review) {
+  if(!existsSync(base+'.json')) return;
+  const {deferred,checksum,...data}=checkedEntry(base+'.json');
+  if(!deferred) return;
+  check(!existsSync(lock),'Незавершённое списание');
+  const receipt=join(folder,'Receipts',receiptName(run,p.id));
+  const raw=checkedEntry(receipt), state:Snapshot=JSON.parse(read(checkpoint));
+  validateState(state);
+  const {bill:b}=data;
+  check(data.id===p.id && data.run===run && data.hash===p.hash && deferred.text===p.text &&
+    isDeepStrictEqual(data.context,p.context) && isDeepStrictEqual(data.settings,p.settings) &&
+    isDeepStrictEqual(data,raw.entry) && sha(readFileSync(receipt))===deferred.receipt &&
+    sha(readFileSync(base+'.mp3'))===data.audioHash &&
+    sha(Buffer.from(raw.response.audio_base64,'base64'))===data.audioHash &&
+    integer(b.cost) && integer(b.spent) && b.spent<=(budget??b.budget) &&
+    state.fingerprint===deferred.key && state.reset===deferred.reset &&
+    state.accountUsed>=deferred.accountUsed && state.apiUsed>=deferred.apiUsed && state.used>=deferred.used,
+    'Несогласованная очередь EL-014 '+p.id);
+  if(review && (!review.id || review.id===p.id)) {
+    const attempt={at:new Date().toISOString(),hash:review.hash,wordMs:review.ms};
+    let result;
+    try {
+      result=validate(base+'.mp3',data.settings.outputFormat,p.text,raw.response.alignment,
+        raw.response.normalized_alignment,data.settings.language,review.hash,review.ms);
+    } catch(error) {
+      if(!(error instanceof Stop)) throw error;
+      deferred.attempts.push({...attempt,error:error.message});
+    }
+    const tmp=base+'.review';
+    const {project,text,reason,receipt:receiptHash,attempts}=deferred;
+    check(!existsSync(lock),'Идёт платная операция');
+    writeEntry(tmp,result ? {...data,timing:result,review:{project,text,reason,receipt:receiptHash,attempts,attempt}} : {...data,deferred});
+    check(checkedEntry(base+'.json').checksum===checksum,'Очередь изменилась');
+    renameSync(tmp,base+'.json');
+    if(result) return;
+  }
+  console.log(p.id,'Требует проверки',deferred.reason,deferred.attempts.at(-1)?.error??'');
+  return b as Bill;
+}
+
 async function segmented(dir:string,input:Input,folder:string,audio:string,manifest:string,
-    old:ReturnType<typeof current>,dry:boolean,force?:string,confirmation?:Confirmation) {
+    old:ReturnType<typeof current>,dry:boolean,force?:string,confirmation?:Confirmation,defer=false,review?:Review) {
   const library=join(folder,'Segments'),work=join(folder,'.narration-work'),pending=join(folder,'.narration-pending');
   const prior = old?.entry.joins ?? [];
   const records = new Map<string,ReturnType<typeof checkedEntry>>();
@@ -712,12 +774,47 @@ async function segmented(dir:string,input:Input,folder:string,audio:string,manif
   const staged=existsSync(work)?readdirSync(work):[];
   const files=pieces.flatMap(p=>[p.id+'.json',p.id+'.mp3']);
   check(staged.every(f=>files.includes(f)), 'Проверьте незавершённую сборку');
+  const archive=join(folder,'Receipts');
+  const prefix='EL-014-'+run+'-';
+  for(const name of existsSync(archive)?readdirSync(archive):[]) {
+    if(!name.startsWith(prefix)) continue;
+    const id=name.slice(prefix.length,-5);
+    check(files.includes(id+'.json') && staged.includes(id+'.json') && staged.includes(id+'.mp3') &&
+      checkedEntry(join(work,id+'.json')).historyId===checkedEntry(join(archive,name)).entry.historyId,
+      'Потерян оплаченный сегмент EL-014');
+  }
+  const waiting:string[]=[];
+  if(review?.id) {
+    check(pieces.some(p=>p.id===review.id) && checkedEntry(join(work,review.id+'.json')).deferred,
+      'Сегмент отсутствует в очереди EL-014');
+  }
+  let charged=old?.bill.spent??0;
+  let gap=false;
+  for(const p of pieces) {
+    const meta=join(work,p.id+'.json');
+    if(!existsSync(meta)) {gap=true; continue;}
+    const row=checkedEntry(meta);
+    if(row.run!==run) continue;
+    if(row.review) {
+      const archiveFile=join(archive,receiptName(run,p.id));
+      check(sha(readFileSync(archiveFile))===row.review.receipt,'Изменён ответ EL-014 '+p.id);
+    }
+    check(!gap && row.id===p.id && integer(row.bill.cost) && row.bill.spent===charged+row.bill.cost,
+      'Нарушена последовательность оплаченных сегментов '+p.id);
+    charged=row.bill.spent;
+  }
   let bill=old?.bill;
   const jobs=pieces.map(p=>{
     const match=[...records.entries()].find(([,d])=>d.hash===p.hash);
     if(match) records.delete(match[0]);
     const reuse=p.id===force?undefined:match;
     const base=join(work,p.id);
+    const held=deferredPair(folder,base,p,run,input.approvedBudget,review);
+    if(held) {
+      waiting.push(p.id);
+      if(!bill || bill.spent<held.spent) bill=held;
+      return {p,reuse,held,ready:undefined};
+    }
     const ready=current(base+'.mp3',base+'.json',{...input,text:p.text,hash:p.hash});
     if (ready) {
       check(ready.hash===p.hash && (ready.entry.run===run ||
@@ -728,12 +825,16 @@ async function segmented(dir:string,input:Input,folder:string,audio:string,manif
     console.log(p.id,[...p.text].length,ready?'готов':reuse?'повторное использование':'генерация');
     return {p,reuse,ready};
   });
+  if(review) {
+    console.log('Ожидают проверки:',waiting);
+    return;
+  }
   const sameMix=input.mastering===undefined || input.mastering===!!old?.entry.mastering;
   if (!force && sameMix && old?.hash===input.hash && !staged.length && jobs.every(j=>j.reuse)) {
     console.log('Валидный результат уже существует. Расход 0');
     return;
   }
-  const counts=jobs.filter(j=>!j.ready&&!j.reuse).map(j=>[...j.p.text].length);
+  const counts=jobs.filter(j=>!j.held&&!j.ready&&!j.reuse).map(j=>[...j.p.text].length);
   if(counts.length) {
     const preview=await generate(dir,input,folder,pending,audio,manifest,old,bill,true,confirmation,undefined,counts);
     if(!bill && preview) bill={...preview,spent:0};
@@ -741,8 +842,8 @@ async function segmented(dir:string,input:Input,folder:string,audio:string,manif
   if(dry) return;
   check(bill,'Нет подтверждённого бюджета');
   mkdirSync(work,{recursive:true});
-  for(const {p,reuse,ready} of jobs) {
-    if(ready) continue;
+  for(const {p,reuse,ready,held} of jobs) {
+    if(ready || held) continue;
     const base=join(work,p.id);
     if(reuse) {
       const [id,data]=reuse;
@@ -750,12 +851,27 @@ async function segmented(dir:string,input:Input,folder:string,audio:string,manif
       if(id===p.id) copyFileSync(join(library,id+'.json'),base+'.json');
       else writeEntry(base+'.json',{...data,id:p.id});
     } else {
-      await generate(dir,input,folder,pending,base+'.mp3',base+'.json',undefined,bill,false,undefined,{...p,run});
-      bill=checkedEntry(base+'.json').bill;
+      await generate(dir,input,folder,pending,base+'.mp3',base+'.json',undefined,bill,false,undefined,{...p,run},undefined,defer);
+      const saved=checkedEntry(base+'.json');
+      if(saved.deferred) waiting.push(p.id);
+      bill=saved.bill;
     }
   }
   check(isDeepStrictEqual(input,inputs(dir)) && current(audio,manifest,input)?.checksum===old?.checksum,
     'Во время сборки изменились исходники');
+  check(!waiting.length,'Сборка заблокирована EL-014: '+waiting.join(', '));
+  check(!existsSync(lock) && !existsSync(pending),'Незавершённое списание');
+  for(const p of pieces) {
+    const base=join(work,p.id);
+    const pair=current(base+'.mp3',base+'.json',{...input,text:p.text,settings:p.settings,hash:p.hash});
+    check(pair?.hash===p.hash && pair.entry.id===p.id && !pair.entry.deferred,'Не готов '+p.id);
+  }
+  const state:Snapshot=JSON.parse(read(checkpoint));
+  validateState(state);
+  check(bill && state.fingerprint===client().fingerprint && bill.spent<=(input.approvedBudget??bill.budget),
+    'Проверьте финансовый реестр перед сборкой');
+  check(!existsSync(lock) && !existsSync(pending) && !existsSync(checkpoint+'.tmp'),
+    'Изменилось состояние перед сборкой');
   const tmp=join(folder,'.narration-assembly.mp3');
   const result=assemble(work,tmp,input,pieces);
   mkdirSync(pending);
@@ -780,7 +896,7 @@ async function confirmCharge(api:Api, state:Snapshot, historyId:string, requestI
 }
 
 // Both the live call and --recover finish from the same durable receipt. No POST here.
-async function recover(dir:string, pending:string, folder:string, reviewed?:string, wordMs?:number) {
+async function recover(dir:string, pending:string, folder:string, reviewed?:string, wordMs?:number,defer=false) {
   const receipt=join(pending,'response.json'), record=join(pending,'request.json');
   const staged=join(pending,'new0'), manifest=join(pending,'new1');
   const installed=join(pending,'installed.json');
@@ -854,17 +970,28 @@ async function recover(dir:string, pending:string, folder:string, reviewed?:stri
     check(bytes.length && sha(bytes)===data.audioHash,'Повреждён ответ');
     if(!existsSync(staged)) writeFileSync(staged,bytes,{flag:'wx',flush:true});
     check(sha(readFileSync(staged))===data.audioHash,'Повреждено аудио');
-    const timing=validate(staged,data.settings.outputFormat,text,raw.response.alignment,
-      raw.response.normalized_alignment,data.settings.language,reviewed,wordMs);
-    if(reviewed) {
-      const archive=join(folder,'Receipts'), saved=join(archive,reviewed+'.json');
+    let timing, deferred;
+    try {
+      timing=validate(staged,data.settings.outputFormat,text,raw.response.alignment,
+        raw.response.normalized_alignment,data.settings.language,reviewed,wordMs);
+    } catch(error) {
+      if(!defer || reviewed || !source.segmented || !/^[a-f0-9]{64}$/.test(data.run) || !data.id || !(error instanceof Stop) ||
+        !localEnd(error,raw,text,staged)) throw error;
+      const paidState:Snapshot=JSON.parse(read(checkpoint));
+      deferred={project:source.hash,text,reason:error.message,receipt:sha(readFileSync(receipt)),
+        key:paidState.fingerprint,reset:paidState.reset,accountUsed:paidState.accountUsed,
+        apiUsed:paidState.apiUsed,used:paidState.used,attempts:[]};
+      console.log(data.id,'Требует проверки',error.message);
+    }
+    if(reviewed || deferred) {
+      const archive=join(folder,'Receipts'), saved=join(archive,reviewed ? reviewed+'.json' : receiptName(data.run,data.id));
       mkdirSync(archive,{recursive:true});
       const original=readFileSync(receipt);
       check(isDeepStrictEqual(checkedEntry(receipt),raw),'Ответ изменён');
       if(!existsSync(saved)) writeFileSync(saved,original,{flag:'wx',flush:true});
       check(readFileSync(saved).equals(original),'Не сохранён исходный ответ');
     }
-    const entry={...data,timing};
+    const entry=deferred ? {...data,deferred} : {...data,timing};
     if(!existsSync(manifest)) writeEntry(manifest,entry);
     check(isDeepStrictEqual(checkedEntry(manifest),entry),'Конфликт сохранённой разметки');
   } else {
@@ -887,11 +1014,27 @@ async function recover(dir:string, pending:string, folder:string, reviewed?:stri
   writeEntry(installed,{id:data.id??null,audio:data.audioHash,meta:sha(read(meta)),
     state:sha(read(checkpoint)),lock:sha(read(lock))});
   await recover(dir,pending,folder);
-  console.log({id:data.id,duration:checkedEntry(meta).timing.duration,spent:b.spent,remaining:b.budget-b.spent});
+  const saved=checkedEntry(meta);
+  console.log({id:data.id,...(saved.deferred?{status:'Требует проверки'}:{duration:saved.timing.duration}),
+    spent:b.spent,remaining:b.budget-b.spent});
 }
 
 async function main() {
   const args = process.argv.slice(2);
+  const defer=args.at(-1)==='--defer';
+  if(defer) {
+    args.pop();
+    check(args.length===2 || (args.length===3 && args[2]==='--recover'),'Неверный режим EL-014');
+  }
+  const batch=args[2]==='--resolve';
+  let id:string|undefined;
+  if(batch) {
+    args[2]='--recover';
+    if(args.length>3) {
+      id=args.splice(3,1)[0];
+      check(/^\d{3,}$/.test(id) && args.length>=5,'Укажите номер и подтверждение');
+    }
+  }
   let reviewed:string|undefined;
   let wordMs:number|undefined;
   if(args[0]==='--project' && args[2]==='--recover' &&
@@ -923,6 +1066,7 @@ async function main() {
   }
   check(params.length === 2 && params[0] === '--project' && params[1],
     'npm run narration -- --project "..." [--dry-run]');
+  check(!batch || (recovery && (!id || reviewed)),'Неверный режим проверки');
   const dir = resolve(params[1]);
   const folder = join(dir,'Audio'), pending = join(folder,'.narration-pending');
   const audio = join(folder,'Narration.mp3'), manifest = join(folder,'Alignment.json');
@@ -930,8 +1074,8 @@ async function main() {
     check(!existsSync(legacy) && !existsSync(legacy+'.pending') && !existsSync(legacy+'.tmp'),'Конфликт миграции');
     validateState(JSON.parse(read(checkpoint)));
   } else migrate();
-  if (recovery) {
-    await recover(dir,pending,folder,reviewed,wordMs);
+  if (recovery && !batch) {
+    await recover(dir,pending,folder,reviewed,wordMs,defer);
     return;
   }
   check(!existsSync(lock),'Незавершённое списание в студии');
@@ -940,8 +1084,9 @@ async function main() {
   const {text, settings: s, hash} = input;
   console.log({hash, dry});
   const old = current(audio, manifest, input);
+  check(input.segmented || (!batch && !defer && !existsSync(join(folder,'.narration-work'))),'Нужен посегментный режим');
   if (input.segmented) {
-    await segmented(dir,input,folder,audio,manifest,old,dry,force,confirmation);
+    await segmented(dir,input,folder,audio,manifest,old,dry,force,confirmation,defer,batch?{id,hash:reviewed,ms:wordMs}:undefined);
   } else {
     check(!force && !existsSync(join(folder,'Segments')), 'Проверьте режим segmented');
     if (old?.hash === hash) {
@@ -954,7 +1099,7 @@ async function main() {
 type Part = {id:string; context:{previous_text?:string; next_text?:string}; run:string};
 async function generate(dir:string, source:Input, folder:string, pending:string, audio:string, manifest:string,
     old:ReturnType<typeof current>, previous:Bill|undefined, dry:boolean, confirmation?:Confirmation,
-    part?:Part & Piece, batch?:number[]) {
+    part?:Part & Piece, batch?:number[],defer=false) {
   const s=part?.settings ?? source.settings;
   const {text,hash} = part ?? source;
   const input = {...source,text,hash,settings:s};
@@ -997,7 +1142,7 @@ async function generate(dir:string, source:Input, folder:string, pending:string,
     started,elapsedMs,historyId,requestId:headers.get('request-id'),bill};
   writeEntry(join(pending,'response.json'),{entry,charge,response:data});
   console.log({historyId,cost});
-  await recover(dir,pending,folder);
+  await recover(dir,pending,folder,undefined,undefined,defer);
 }
 
 if(import.meta.main) main().catch(error => {

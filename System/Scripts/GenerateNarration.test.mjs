@@ -149,6 +149,8 @@ function offline(fs) {
       const alignment={characters:[...JSON.parse(body).text],character_start_times_seconds:[0,.3,.7],
         character_end_times_seconds:[.3,.7,1]};
       if(['early','silent'].includes(process.env.FAULT)) alignment.character_end_times_seconds[2]=.8;
+      if(process.env.FAULT==='late' || (process.env.FAULT==='middle' && n===1))
+        alignment.character_end_times_seconds[2]=1.14;
       return Response.json({audio_base64:fs.readFileSync('sample.mp3','base64'),alignment,
         normalized_alignment:alignment},{headers:{'character-cost':'1','history-item-id':String(n+1)}});
     }
@@ -319,6 +321,107 @@ for(const extra of [0,6615]) test('EL-013 offline recovery, archive, reuse and g
   assert.equal(result.timing.words[1].start,result.joins[1].start);
   assert.deepEqual(result.timing.alignment,result.timing.normalized_alignment);
   assert.equal(read('posts'),2);
+});
+
+test('EL-014 defers middle, resumes without repeat payment and restores order',{skip:realMedia},t=>{
+  const {cli,file,read}=fixture(t,true);
+  writeFileSync(file('Script.md'),'[A]\nДа.\n[B]\nВы?\n[A]\nОн.');
+  const pcm=readFileSync(file('sample.mp3'));
+  pcm.fill(0,2*39000);
+  writeFileSync(file('sample.mp3'),pcm);
+  cli(['--defer'],'middle',/Сборка заблокирована/);
+  assert.equal(read('posts'),3);
+  assert.equal(read('System/ElevenLabs.json').used,3);
+  const base='Audio/.narration-work/002';
+  const d=read(base+'.json');
+  assert.equal(d.deferred.text,'Вы?');
+  assert.equal(d.bill.spent,2);
+  assert.deepEqual(readFileSync(file(base+'.mp3')),pcm);
+  assert.ok(!existsSync(file('Audio/Narration.mp3')));
+  cli(['--resolve']);
+  cli(['--resolve','002','--complete-ending','a'.repeat(64)]);
+  assert.equal(read(base+'.json').deferred.attempts.length,2);
+  cli([],'',/Сборка заблокирована/);
+  cli(['--resolve','002','--complete-ending',d.audioHash]);
+  cli();
+  const master=read('Audio/Alignment.json');
+  assert.equal(master.timing.alignment.characters.join(''),'Да.\n\nВы?\n\nОн.');
+  assert.equal(master.bill.spent,3);
+  assert.equal(read('posts'),3);
+});
+
+test('EL-014 pending recovery and multiple unresolved segments',{skip:realMedia},t=>{
+  const {cli,read,file}=fixture(t,true);
+  cli([],'early',/100 мс/);
+  cli(['--recover','--defer']);
+  cli(['--dry-run']);
+  assert.equal(read('posts'),1);
+  cli(['--defer'],'early',/001, 002/);
+  cli(['--resolve']);
+  assert.equal(read('posts'),2);
+  assert.equal(read('Audio/.narration-work/002.json').bill.spent,2);
+  assert.ok(!existsSync(file('Audio/Alignment.json')));
+  const path=file('Audio/.narration-work/001.json');
+  const bytes=readFileSync(path);
+  rmSync(path);
+  cli(['--defer'],'',/Потерян/);
+  writeFileSync(path,bytes);
+  const receipt=file('Audio/Receipts/'+readdirSync(file('Audio/Receipts'))[0]);
+  writeFileSync(receipt,'{}');
+  cli(['--defer'],'',/Повреждены/);
+  assert.equal(read('posts'),2);
+});
+
+test('EL-014 interrupted run verifies context, ledger and EL-013 before reuse',{skip:realMedia},t=>{
+  const {cli,file,read}=fixture(t,true);
+  const pcm=readFileSync(file('sample.mp3'));
+  pcm.fill(0,2*39690);
+  for(let i=39690;i<41895;i++) pcm.writeInt16LE(Math.floor((41895-i)/6),2*i);
+  writeFileSync(file('sample.mp3'),pcm);
+  cli([],'early',/100 мс/);
+  cli(['--recover','--defer']);
+  const script=readFileSync(file('Script.md'));
+  writeFileSync(file('Script.md'),'[A]\nДа.\n[B]\nОн?');
+  cli(['--defer'],'',/Автоповтора нет/);
+  writeFileSync(file('Script.md'),script);
+  const state=file('System/ElevenLabs.json'), before=readFileSync(state);
+  writeFileSync(state,JSON.stringify({...JSON.parse(before),used:0}));
+  cli(['--defer'],'',/Несогласованная очередь/);
+  writeFileSync(state,before);
+  assert.equal(read('posts'),1);
+  cli([],'',/Сборка заблокирована/);
+  const sha=read('Audio/.narration-work/001.json').audioHash;
+  cli(['--resolve','001','--reviewed-tail',sha,'900']);
+  cli();
+  assert.equal(read('Audio/Alignment.json').timing.words[0].end,.9);
+  assert.equal(read('posts'),2);
+});
+
+test('EL-014 damaged pending audio stays locked',t=>{
+  const {cli,file,read}=fixture(t,true);
+  cli([],'history',/HTTP 400/);
+  writeFileSync(file('Audio/.narration-pending/new0'),'invalid');
+  cli(['--recover','--defer'],'',/Повреждено аудио/);
+  assert.ok(existsSync(file('System/ElevenLabs.json.pending')));
+  assert.equal(read('posts'),1);
+});
+
+test('EL-014 financial uncertainty cannot be deferred',t=>{
+  const {cli,read,file}=fixture(t,true);
+  cli(['--defer'],'history',/HTTP 400/);
+  assert.ok(existsSync(file('System/ElevenLabs.json.pending')));
+  assert.ok(!existsSync(file('Audio/Receipts')));
+  cli(['--defer'],'',/Незавершённое списание/);
+  assert.equal(read('posts'),1);
+});
+
+test('EL-014 refuses over-budget batch before payment',t=>{
+  const {cli,file,read}=fixture(t,true);
+  const project=read('Project.json');
+  project.narration.approvedBudget=1;
+  writeFileSync(file('Project.json'),JSON.stringify(project));
+  cli(['--defer'],'',/Превышен бюджет/);
+  assert.ok(!existsSync(file('posts')));
 });
 
 test('missing response keeps lock and prevents repeat POST',t=>{
