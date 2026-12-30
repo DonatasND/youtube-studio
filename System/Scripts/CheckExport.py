@@ -290,4 +290,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    from StudioTemp import operation
+    with operation("qa"):
+        main()

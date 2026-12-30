@@ -11,6 +11,7 @@ import time
 import traceback
 import subprocess
 from CheckExport import CHECKS, AUDIO, STATUS_RU
+from StudioTemp import operation
 import sys
 import uuid
 from datetime import datetime
@@ -171,6 +172,8 @@ def execute(cmd, log, record, render=False):
                                 print(message, flush=True)
                         if not record["cause"] and (error := re.search(r"\bError: ([^\x1b]+)", line)):
                             record["cause"] = "Причина из журнала — " + error[1].strip()[:180]
+                    elif line.startswith("[Предупреждение]"):
+                        print(line.rstrip(), flush=True)
                     elif line.startswith("QA_EVENT "):
                         qa_event(record, json.loads(line[9:]))
                     elif line.strip() in ("QA PASS", "QA REVIEW"):
@@ -340,7 +343,8 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False)
                 show("N/A", "[2/3] Без рендера — повторный QA сохранённого файла")
             else:
                 print("[2/3] Финальный рендер…", end="\r" if sys.stdout.isatty() else "\n", flush=True)
-                code = execute(["node", CLI, "render", entry, cid, video, *PROFILE], log, record, True)
+                with operation("render"):
+                    code = execute(["node", CLI, "render", entry, cid, video, *PROFILE], log, record, True)
                 record["times"]["Рендер"] = time.monotonic() - stage_start
                 save(renderCode=code, renderEnd=now())
                 require(code == 0 and video.is_file() and video.stat().st_size,
