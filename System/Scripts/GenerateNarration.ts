@@ -75,7 +75,7 @@ function inputs(dir: string) {
   check(mastering===undefined || (segmented && typeof mastering==='boolean'),'mastering требует сегментную сборку');
   check(typeof segmented === "boolean" && !Object.keys(extra).length && provider === 'elevenlabs' && (identifier(voiceId) || (voiceId===undefined && speakers!==undefined && segmented)) &&
     identifier(modelId) && typeof language === 'string' && /^[a-z]{2}$/.test(language) &&
-    ['mp3_44100_128','mp3_44100_96','mp3_44100_64','mp3_44100_32','mp3_22050_32'].includes(outputFormat)
+    ['mp3_44100_192','mp3_44100_128','mp3_44100_96','mp3_44100_64','mp3_44100_32','mp3_22050_32'].includes(outputFormat)
     && unit(stability) && unit(similarityBoost), 'Недопустимые параметры narration');
   check(approvedBudget === undefined || integer(approvedBudget), 'Некорректный approvedBudget');
   const settings: Settings = {provider, voiceId, modelId, language, outputFormat, stability, similarityBoost};
@@ -421,6 +421,8 @@ async function plan(api: Api, input: Input, previous?: Bill, confirmation?: Conf
   }
   const {data: sub} = await api('user/subscription');
   const before = balance(sub);
+  if(s.outputFormat === 'mp3_44100_192') check(['creator','pro','scale','business','enterprise'].includes(sub.tier),
+    'MP3 192 кбит/с требует подтверждённого тарифа Creator или выше');
   const count = [...text].length;
   const max = sub.tier === 'free' ? model?.max_characters_request_free_user : model?.max_characters_request_subscribed_user;
   check(model?.can_do_text_to_speech && !model.requires_alpha_access && (batch ?? [count]).every(n => n <= max) &&

@@ -5,6 +5,7 @@ node_modules/
 *.log
 /System/Cache/
 /System/ElevenLabs.json
+/System/ElevenLabs/EL-CREATOR-03/
 /System/ElevenLabs.json.tmp
 /System/ElevenLabs.json.pending
 /System/Temp/

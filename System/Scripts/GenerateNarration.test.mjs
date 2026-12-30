@@ -139,7 +139,7 @@ function mockCodecs(fs,child,sync) {
     if(args.includes('libmp3lame')) return fs.writeFileSync(args.at(-1),input);
     const data=fs.readFileSync(args.at(-1)==='-'?args[args.indexOf('-i')+1]:args.at(-1));
     if(cmd.endsWith('ffprobe.exe')) return JSON.stringify({streams:[{codec_name:'mp3',sample_rate:44100,
-      bit_rate:128000,channels:1,duration:data.length/88200}]});
+      bit_rate:Number(process.env.TEST_KBPS)*1000,channels:1,duration:data.length/88200}]});
     if(args.includes('null')) return;
     if(!args.includes('wav')) throw Error('unexpected codec call');
     return Buffer.concat([Buffer.alloc(12),Buffer.from('data'),Buffer.alloc(4),data]);
@@ -152,6 +152,8 @@ function offline(fs) {
   const count=()=>fs.existsSync('posts')?Number(fs.readFileSync('posts','utf8')):0;
   globalThis.fetch=async (url,{method,body})=>{
     const {pathname,searchParams}=new URL(url);
+    if(method==='POST' && searchParams.get('output_format')!=='mp3_44100_'+process.env.TEST_KBPS)
+      throw new Error('Unexpected output format');
     const n=count();
     if(process.env.FAULT==='post503' && method==='POST'){
       fs.writeFileSync('posts',String(n+1));
@@ -179,7 +181,8 @@ function offline(fs) {
       max_characters_request_subscribed_user:100,languages:[{language_id:'ru'}],
       model_rates:{character_cost_multiplier:1,cost_discount_multiplier:1}}]);
     if(pathname.startsWith('/v1/voices/')) return Response.json({voice_id:pathname.split('/').pop(),category:'premade'});
-    if(pathname==='/v1/user/subscription') return Response.json({tier:'test',status:'active',
+    if(pathname==='/v1/user/subscription') return Response.json({
+      tier:process.env.FAULT==='starter'?'starter':process.env.TEST_KBPS==='192'?'creator':'test',status:'active',
       can_extend_character_limit:false,character_limit:100,character_count:n,next_character_count_reset_unix:4102444800});
     if(pathname==='/v1/usage/character-stats'){
       const time=Array.from({length:33},(_,i)=>Number(searchParams.get('start_unix'))+86400000*i);
@@ -194,7 +197,7 @@ function offline(fs) {
   };
 }
 
-function fixture(t,dialogue=false){
+function fixture(t,dialogue=false,kbps=128){
   const cwd=mkdtempSync(join(tmpdir(),'studio-voice-'));
   t.after(()=>rmSync(cwd,{recursive:true,force:true}));
   const file=name=>join(cwd,name);
@@ -210,8 +213,8 @@ function fixture(t,dialogue=false){
   }
   mkdirSync(file('System'));
   writeFileSync(file('.env'),'ELEVENLABS_API_KEY=offline-fixture-only');
-  const narration={provider:'elevenlabs',modelId:'test',language:'ru',outputFormat:'mp3_44100_128',
-    stability:0.5,similarityBoost:0.75,quote:{tier:'test',modelId:'test',creditsPerCharacter:0.2,
+  const narration={provider:'elevenlabs',modelId:'test',language:'ru',outputFormat:'mp3_44100_'+kbps,
+    stability:0.5,similarityBoost:0.75,quote:{tier:kbps===192?'creator':'test',modelId:'test',creditsPerCharacter:0.2,
       voiceMultiplier:1,modelMultiplier:1},...(dialogue?{speakers:{A:{voiceId:'a'},B:{voiceId:'b'}}}:{voiceId:'a'})};
   writeFileSync(file('Project.json'),JSON.stringify({narration}));
   writeFileSync(file('Script.md'),dialogue?'[A]\nДа.\n[B]\nВы?':'Да.');
@@ -224,7 +227,7 @@ import subprocess, sys
 from pathlib import Path
 root = Path(sys.argv[1])
 subprocess.run([root/'ffmpeg.exe','-v','error','-f','s16le','-ar','44100','-ac','1','-i','-',
-                '-c:a','libmp3lame','-b:a','128k','-write_xing','1','sample.mp3'],input=sys.stdin.buffer.read(),check=True)
+                '-c:a','libmp3lame','-b:a','${kbps}k','-write_xing','1','sample.mp3'],input=sys.stdin.buffer.read(),check=True)
 print(subprocess.check_output([root/'ffprobe.exe','-v','error','-show_streams','-of','json','sample.mp3']).decode())
 `,resolve(bin)],{cwd,input:pcm,windowsHide:true,stdio:'pipe'});
     const [stream]=JSON.parse(probe).streams;
@@ -237,7 +240,7 @@ print(subprocess.check_output([root/'ffprobe.exe','-v','error','-show_streams','
     (realMedia?'':'('+mockCodecs+')(fs,child,syncBuiltinESMExports);')+'('+offline+')(fs)');
   function cli(args=[],fault='',error){
     const res=spawnSync(process.execPath,['--import',mock,resolve('System/Scripts/GenerateNarration.ts'),'--project','.',...args],
-      {cwd,env:{...process.env,FAULT:fault},encoding:'utf8',windowsHide:true,timeout:30000});
+      {cwd,env:{...process.env,TEST_KBPS:String(kbps),FAULT:fault},encoding:'utf8',windowsHide:true,timeout:30000});
     assert.equal(res.status,error?1:0,res.error?.message??res.stderr);
     if(error) assert.match(res.stderr,error);
     assert.ok(!existsSync(file('Export')),'unexpected subtitle export');
@@ -247,8 +250,19 @@ print(subprocess.check_output([root/'ffprobe.exe','-v','error','-show_streams','
   return {cli,file,read:name=>JSON.parse(readFileSync(file(name),'utf8'))};
 }
 
-test('two segments, mastering and reuse preserve internal timing without SRT',t=>{
-  const {cli,read}=fixture(t,true);
+test('Creator plan reserves 20% rounded up and rejects Starter before 192 kbps POST',t=>{
+  const {cli,file,read}=fixture(t,false,192);
+  const project=read('Project.json');
+  project.narration.quote.creditsPerCharacter=0.22;
+  writeFileSync(file('Project.json'),JSON.stringify(project));
+  writeFileSync(file('Script.md'),'А'.repeat(50));
+  assert.match(cli(['--dry-run']),/base: 11,\s+reserve: 3,\s+budget: 14/);
+  cli([],'starter',/192 кбит/);
+  assert.ok(!existsSync(file('posts')));
+});
+
+for(const kbps of [128,192]) test('two segments, mastering and reuse preserve internal timing without SRT '+kbps,t=>{
+  const {cli,read}=fixture(t,true,kbps);
   cli();
   const result=read('Audio/Alignment.json');
   assert.equal(result.timing.alignment.characters.join(''),'Да.\n\nВы?');
@@ -296,8 +310,8 @@ test('single voice completes and reuses without SRT',t=>{
   assert.equal(read('posts'),1);
 });
 
-test('saved response recovers once without SRT or repeat POST',t=>{
-  const {cli,file,read}=fixture(t);
+for(const kbps of [128,192]) test('saved response recovers once without SRT or repeat POST '+kbps,t=>{
+  const {cli,file,read}=fixture(t,false,kbps);
   cli([],'history',/HTTP 400/);
   assert.ok(existsSync(file('Audio/.narration-pending/response.json')));
   cli(['--recover']);

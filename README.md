@@ -112,7 +112,7 @@ npm.cmd run narration -- --project "Channels/<Channel>/Projects/<Project>" --dry
 npm.cmd run narration -- --project "Channels/<Channel>/Projects/<Project>"
 ```
 
-Ключ хранится только в корневом игнорируемом `.env` как `ELEVENLABS_API_KEY`. Для одного голоса в `Script.md` пиши только речь. Для диалога используй [метки ролей](#несколько-голосов). Используй UTF-8 без BOM, без заголовков, один абзац на непустую строку. Пример поля в `Project.json` для NeZdes с исторической ставкой Starter. Ставка в примере подтверждена для Starter и этой модели в декабре 2026 года.
+Ключ хранится только в корневом игнорируемом `.env` как `ELEVENLABS_API_KEY`. Для одного голоса в `Script.md` пиши только речь. Для диалога используй [метки ролей](#несколько-голосов). Используй UTF-8 без BOM, без заголовков, один абзац на непустую строку. Пример поля в `Project.json` для новых выпусков NeZdes на Creator. В EL-CREATOR-03 подтверждено 0,22 кредита за символ для Turbo и 0,44 для v4 при множителе голоса ×1. Перед оплатой сверь цену. Для согласованной альтернативы v4 укажи eleven_v4 в обоих modelId, modelMultiplier 1 и creditsPerCharacter 0.44. Для повторного использования и --recover сохраняй исходный формат проекта, включая mp3_44100_128. Не конвертируй оплаченные записи.
 
 ```json
 {
@@ -125,13 +125,13 @@ npm.cmd run narration -- --project "Channels/<Channel>/Projects/<Project>"
     "language": "ru",
     "stability": 0.5,
     "similarityBoost": 0.75,
-    "outputFormat": "mp3_44100_128",
+    "outputFormat": "mp3_44100_192",
     "quote": {
-      "tier": "starter",
+      "tier": "creator",
       "modelId": "eleven_v4_turbo",
       "modelMultiplier": 0.5,
       "voiceMultiplier": 1,
-      "creditsPerCharacter": 0.2
+      "creditsPerCharacter": 0.22
     }
   }
 }
