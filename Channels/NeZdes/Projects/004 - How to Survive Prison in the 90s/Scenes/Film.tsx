@@ -2,58 +2,51 @@ import {AbsoluteFill, Html5Audio, Img, Sequence, useCurrentFrame, useRemotionEnv
 import {track} from '../../../../../Engine/Components/Motion';
 import {Plane} from '../../../../../Engine/Components/Scene';
 import project from '../Project.json';
-import {ChapterTitle, FactCard, facts, fictionNotice} from './Overlays';
+import {ChapterTitle, FactCard, facts} from './Overlays';
 
 const pictures = project.scenes.flatMap(({shots}) => shots);
 const fps = project.fps;
 const frameFor = (seconds: number) => Math.round(seconds * fps);
 const imageUrl = (image: string): string => require('../Assets/' + image + '.png');
-const narration = require('../Audio/Master.mp3');
+const narration = require('../Audio/Narration.mp3');
 const score = require('../Audio/Score.wav');
 const atmosphere = require('../Audio/Atmosphere.wav');
 const foley = require('../Audio/Foley.wav');
 
 type Cue = [at: number, duration: number, offset: number, gain: number];
+const events = require('../Audio/Events.wav');
+const rooms = require('../Audio/Rooms.wav');
 const scoreCues: Cue[] = [
-  [0, 84, 0, .25], [176, 31, 14, .22], [342, 42, 30, .19],
-  [806, 34, 3, .22], [979, 36, 34, .17], [1104, 33, 56, .20],
-  [1375, 35, 41, .17], [1664, 45, 28, .22], [1753, 42, 52, .21],
-  [1871, 86, 2, .24], [1982, 85, 8, .23],
+  [0,74,0,.30],[178,31,14,.264],[347,42,30,.228],[838,34,3,.264],
+  [1000,36,34,.204],[1158,33,56,.24],[1415,35,41,.204],[1669,45,28,.264],
+  [1792,42,52,.252],[1973,86,2,.288],[2143,89,8,.276],
 ];
 const atmosphereCues: Cue[] = [
-  [0, 14, 1, .085], [54, 15, 0, .085], [87, 15, 0, .048],
-  [151, 13, 18, .080], [195, 13, 0, .070], [233, 13, 1, .053],
-  [318, 12, 0, .062], [477, 12, 19, .053], [549, 15, 0, .074],
-  [595, 14, 0, .070], [626, 13, 2, .073], [726, 14, 55, .058],
-  [806, 14, 34, .053], [837, 15, 35, .080], [862, 15, 34, .060],
-  [952, 15, 35, .049], [1108, 15, 0, .061], [1131, 15, 35, .077],
-  [1244, 16, 54, .090], [1280, 15, 35, .060], [1317, 13, 36, .053],
-  [1355, 15, 34, .056], [1380, 13, 18, .063], [1440, 12, 35, .056],
-  [1460, 15, 54, .076], [1473, 15, 34, .063], [1526, 14, 36, .062],
-  [1592, 16, 54, .082], [1644, 15, 34, .046], [1689, 15, 54, .052],
-  [1752, 14, 0, .063], [1812, 15, 34, .055], [1849, 14, 36, .052],
-  [1875, 15, 0, .076], [1938, 15, 0, .070], [1964, 14, 1, .056],
-  [1974, 13, 18, .072], [1991, 15, 54, .056], [2021, 16, 53, .063],
-  [2041, 13, 18, .077], [2053, 14, 18, .074],
+  ...[0,54,79,154,227,337,430,594,730,1248,1686,2050,2070,2159].map((t):Cue=>[t,14,1,.068]),
+  ...[195,293,507,1281,1732,2186,2215].map((t):Cue=>[t,13,18,.064]),
+  ...[811,846,905,957,1008,1179,1317,1388,1439,1520,1644,1822,1891,1942].map((t):Cue=>[t,14,35,.058]),
+  ...[696,1490,1580,1707,2037,2107,2174].map((t):Cue=>[t,15,54,.061]),
 ];
-const foleyCues: Cue[] = [
-  [0, 2.8, 1.85, .19], [55.6, 2.6, 9.85, .20], [392, 3.1, 18.9, .16],
-  [1308, 3.1, 18.9, .17], [1595, 3.5, 25.25, .16], [1938.3, 2.8, 1.85, .17],
-  [1957.6, 4.7, 14.2, .21],
+const impacts = require('../Audio/Impacts.wav');
+// Separate two-second slots. Lead the stressed word by the attack of each sound.
+const impactCues: Cue[] = [
+  [9431/fps, .9, 0, .85], [14946/fps, 2, 2, .86],
+  [55452/fps, .8, 4, .8], [55611/fps, .8, 6, .88], [55721/fps, 1.1, 8, .77],
 ];
-const cameraByPicture: Record<string, [targetZoom: number, x: number, y: number, startZoom?: number]> = {
-  'Gate-Road':[1.036,.67,.53],
-  'Dorm-Cookies':[1.28,.06,.64,1.28],
-  'Gate-Bag':[1.29,.12,.43,1.29],
-  'Mother-Prices':[1.26,.02,.22,1.26],
-  Yard:[1.028,.45,.52],
-  Riverside:[1.036,.55,.49],
-  'Market-Rain':[1.056,.51,.20,1.046],
-  'Remand-Corridor':[1.033,.48,.47],
-  'Colony-Dorm':[1.025,.58,.52],
-  'Pavel-Departure-Wide':[1.029,.56,.47],
-  'Bus-Home':[1.030,.49,.48],
-};
+const roomCues: Cue[] = [
+  [284,9,10,.042],[312,8,11,.034],[804,9,30,.08],[867,9,30,.071],
+  [1090,9,50,.09],[1159,9,50,.07],[1260,9,40,.08],[1500,9,60,.066],
+  [1560,9,50,.067],[1669,7,80,.042],[1696,9,60,.07],[1886,9,30,.08],
+  [2003,8,40,.05],[2032,9,60,.068],[2185,8,60,.08],[2194,5,0,.045],
+];
+const eventCues: Cue[] = [
+  ...project.scenes.slice(1).map(({from}):Cue=>[from/fps,2.9,0,.24]),
+  [79,3,8,.12],[598,3,24,.12],[906,3,28,.16],
+  [35150/fps,3.5,4,.26],[1436,3,32,.17],[1705,3,44,.14],
+  [1886,3,48,.14],[2136,3,16,.13],[2218,3,8,.083],[2227,3,52,.09],
+];
+const foleyCues: Cue[] = [[0,2.8,1.85,.19],[56,2.6,9.85,.2],[438,3,18.9,.16],
+  [1346,3,18.9,.17],[2067,2.8,1.85,.17],[2119,4.7,14.2,.21]];
 
 function cueSequences(src: string, cues: Cue[], edgeSeconds: number, label: string) {
   return cues.map(([at, seconds, offset, gain]) => {
@@ -71,12 +64,41 @@ function cueSequences(src: string, cues: Cue[], edgeSeconds: number, label: stri
 export function Soundtrack() {
   return (
     <>
-      <Html5Audio src={narration} />
+      {project.scenes.map(({id,from,durationInFrames},i) => {
+        const gap = i ? 108 : 0;
+        return <Sequence key={id} from={from+gap} durationInFrames={durationInFrames-gap} layout="none" name={id}>
+          <Html5Audio src={narration} trimBefore={from+gap-i*108} />
+        </Sequence>;
+      })}
+      {cueSequences(impacts, impactCues, .03, 'Синхронные шумы')}
+      {cueSequences(events, eventCues, .09, 'Акценты')}
+      {cueSequences(rooms, roomCues, .7, 'Помещения')}
       {cueSequences(score, scoreCues, 3.7, 'Музыка')}
       {cueSequences(atmosphere, atmosphereCues, 1.0, 'Атмосфера')}
       {cueSequences(foley, foleyCues, .15, 'Шумы')}
     </>
   );
+}
+
+function Letter() {
+  // Short pen strokes suggest cursive without inventing a quotation.
+  const line = (row: number, count: number) => {
+    let d = 'M 77 '+(32+row*24);
+    for (let i=0;i<count;i++) {
+      const seed = (i+1)*(row+3);
+      const height = 5 + 3*Math.sin(seed*2.35);
+      d += seed%17<2 ? ' m 9 0' :
+        ' q 5 '+(-height)+' 3 0 t 4 -2 l 2 2';
+      if (seed%11===3) d+=' q 7 -19 2 -7 l -2 7';
+    }
+    return d;
+  };
+  return <svg viewBox="0 0 640 360" style={{position:'absolute',inset:0}}
+    fill="none" stroke="#293552" strokeWidth=".95" opacity={.84} strokeLinecap="round">
+    {[49,51,43,48,50,45,51,48,35].map((n,i)=>
+      <path key={i} d={line(i,n)} transform={'rotate('+(.45*Math.sin(i*4))+' 320 150)'} />)}
+    <path d="M336 221l65 4 -66 -2 64 -4 -61 7 M340 215q8 -16 4 -4t6 0l5 -6 -2 9q7 -10 6 -2t5 -2q6 -10 5 1t5 0l6 -9 -3 11q9 -10 8 -1t10 -2" />
+  </svg>;
 }
 
 export function PrisonNineties() {
@@ -87,8 +109,11 @@ export function PrisonNineties() {
   const shot = pictures[i];
   const next = pictures[i + 1];
   const length = (next?.from ?? project.durationInFrames) - shot.from;
-  const [targetZoom, x, y, startZoom = 1] = cameraByPicture[shot.image] ?? [1, .5, .5];
-  const zoom = track(frame - shot.from, [0, length], [startZoom, targetZoom]);
+  const {zoom: base, x, y} = shot;
+  const still = project.scenes.some(s => s.from === shot.from && s.title) ||
+    ['V2-193','V2-193a','V2-194','V2-265'].includes(shot.image) || length < 100;
+  const drift = still ? 0 : Math.min(.038,length*.00012);
+  const zoom = base * track(frame - shot.from, [0, length], i%3===1 ? [1+drift,1] : [1,1+drift]);
   const focus = {x: x * project.width, y: y * project.height};
   return (
     <AbsoluteFill style={{backgroundColor: '#111311', overflow: 'hidden'}}>
@@ -96,26 +121,24 @@ export function PrisonNineties() {
       <Plane camera={{zoom, target:focus, frame:focus}}>
         <Img key={shot.from} src={imageUrl(shot.image)}
           style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+        {shot.image === 'V2-126' && <Letter />}
       </Plane>
       {isStudio && next && <Img src={imageUrl(next.image)}
         style={{position: 'absolute', opacity: 0, width: 1, height: 1, pointerEvents: 'none'}} />}
-      {frame < 140 && <div style={{
-        position: 'absolute', left: 87, bottom: 86, padding: '16px 21px',
-        color: '#f7f6f1', background: '#101512d4', font: '400 32px "Segoe UI", Arial, sans-serif',
-        opacity: track(frame, [0, 8, 118, 139], [.83, 1, 1, 0]),
-      }}>{fictionNotice}</div>}
       {project.facts.map(({key, from, durationInFrames}) => {
-        const chapter = project.scenes.find(({title, from: s}) => title && from >= s && from < s + 75);
-        const start = chapter ? chapter.from + 75 : from;
+        // The legal basis precedes the spoken sentence at frame 34948.
+        const info = key === 'sentence' && frame < 34948
+          ? {context:facts.sentence.context, title:'Приговор', detail:'Пункт «а» ч. 2 ст. 161 УК РФ\n\u00a0'}
+          : facts[key as keyof typeof facts];
         return (
-          <Sequence key={key} from={start} durationInFrames={durationInFrames} layout="none" name={facts[key as keyof typeof facts].title}>
-            <FactCard fact={facts[key as keyof typeof facts]} duration={durationInFrames} />
+          <Sequence key={key} from={from} durationInFrames={durationInFrames} layout="none" name={facts[key as keyof typeof facts].title}>
+            <FactCard right={['criminalCode','visit'].includes(key)} fact={info} duration={durationInFrames} />
           </Sequence>
         );
       })}
       {project.scenes.filter(({title}) => title).map(({title, from}) => (
-        <Sequence key={title} from={from - 15} durationInFrames={90} layout="none" name={title}>
-          <ChapterTitle title={title} duration={90} />
+        <Sequence key={title} from={from} durationInFrames={108} layout="none" name={title}>
+          <ChapterTitle title={title} duration={108} />
         </Sequence>
       ))}
     </AbsoluteFill>

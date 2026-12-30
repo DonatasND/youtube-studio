@@ -14,7 +14,7 @@
     "stability": 0.5,
     "similarityBoost": 0.75,
     "outputFormat": "mp3_44100_128",
-    "maxVoices": 4,
+    "maxVoices": 5,
     "speakers": {
       "NARRATOR": {
         "voiceId": "vpZPTtZ8M7lCRhLvDsA3"
@@ -30,6 +30,9 @@
       },
       "PAVEL": {
         "voiceId": "QCiPiWANTsij5BJhlGio"
+      },
+      "BORIS": {
+        "voiceId": "LHi3adMlU7AICv8Yxpmm"
       }
     },
     "quote": {
@@ -39,988 +42,2180 @@
       "voiceMultiplier": 1,
       "creditsPerCharacter": 0.2
     },
-    "approvedBudget": 6897
+    "approvedBudget": 12963
   },
-  "durationInFrames": 62053,
-  "masterAudio": "Audio/Master.mp3",
+  "durationInFrames": 66967,
+  "masterAudio": "Audio/Narration.mp3",
   "scenes": [
     {
       "id": "Intro",
       "title": "",
       "from": 0,
-      "durationInFrames": 2579,
+      "durationInFrames": 2224,
       "shots": [
         {
           "from": 0,
-          "image": "Gate-Keys"
+          "image": "V2-001",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 331,
-          "image": "Gate-Arrival"
+          "from": 137,
+          "image": "V2-002b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 474,
-          "image": "Gate-Bag"
+          "from": 330,
+          "image": "V2-003",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 686,
-          "image": "Gate-Car"
+          "from": 520,
+          "image": "V2-004",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 1086,
-          "image": "Gate-Arrival"
+          "from": 755,
+          "image": "V2-005",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 1230,
-          "image": "Lavrov-Drawer"
+          "from": 979,
+          "image": "V2-006",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 1470,
-          "image": "Remand"
+          "from": 1332,
+          "image": "V2-131",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 1685,
-          "image": "Gate-Road"
+          "from": 1629,
+          "image": "V2-008",
+          "zoom": 1.3,
+          "x": 1,
+          "y": 0.5
         },
         {
-          "from": 2061,
-          "image": "Gate-Wait"
-        },
-        {
-          "from": 2310,
-          "image": "Yard-Friends"
+          "from": 1968,
+          "image": "V2-009b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         }
       ]
     },
     {
       "id": "Yard",
       "title": "Двор",
-      "from": 2579,
-      "durationInFrames": 5887,
+      "from": 2224,
+      "durationInFrames": 6170,
       "shots": [
         {
-          "from": 2579,
-          "image": "Yard"
+          "from": 2224,
+          "image": "V2-010",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 2820,
-          "image": "City-Shift"
+          "from": 2332,
+          "image": "V2-011",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 3032,
-          "image": "Factory"
+          "from": 2620,
+          "image": "V2-012",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 3240,
-          "image": "Kitchen-Sink"
+          "from": 2794,
+          "image": "V2-013",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 3546,
-          "image": "Kitchen-1993"
+          "from": 2986,
+          "image": "V2-014",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 3687,
-          "image": "Garage-1993"
+          "from": 3214,
+          "image": "V2-015",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 3870,
-          "image": "Garage-Tools"
+          "from": 3409,
+          "image": "V2-016",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 4104,
-          "image": "Garage-Sanding"
+          "from": 3593,
+          "image": "V2-017",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 4273,
-          "image": "Kitchen-1993"
+          "from": 3868,
+          "image": "V2-018",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 4559,
-          "image": "Kitchen-Offer"
+          "from": 4090,
+          "image": "V2-019",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 4860,
-          "image": "Kitchen-Wages"
+          "from": 4373,
+          "image": "V2-020",
+          "zoom": 1.06,
+          "x": 0.5,
+          "y": 0
         },
         {
-          "from": 5100,
-          "image": "Kitchen-Sink"
+          "from": 4637,
+          "image": "V2-021b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 5265,
-          "image": "Yard-Kostya"
+          "from": 4917,
+          "image": "V2-022",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 5580,
-          "image": "Yard-Friends"
+          "from": 5138,
+          "image": "V2-023",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 5896,
-          "image": "First-Car"
+          "from": 5399,
+          "image": "V2-024",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 6060,
-          "image": "Car-Shoes"
+          "from": 5620,
+          "image": "V2-025",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 6321,
-          "image": "City-Ride"
+          "from": 5975,
+          "image": "V2-026",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 6720,
-          "image": "City-Restaurant"
+          "from": 6211,
+          "image": "V2-027b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 6971,
-          "image": "Cafe-Threshold"
+          "from": 6489,
+          "image": "V2-028",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 7200,
-          "image": "Cafe-Viktor"
+          "from": 6676,
+          "image": "V2-029",
+          "zoom": 1.35,
+          "x": 0.2,
+          "y": 0
         },
         {
-          "from": 7470,
-          "image": "Cafe-Viktor-Reply"
+          "from": 6969,
+          "image": "V2-030",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 7701,
-          "image": "Cafe-Offer"
+          "from": 7301,
+          "image": "V2-031b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 8040,
-          "image": "Garage-Sanding"
+          "from": 7836,
+          "image": "V2-032",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 8250,
-          "image": "Cafe-Offer"
+          "from": 7953,
+          "image": "V2-033",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         }
       ]
     },
     {
       "id": "OurCrew",
       "title": "Свои",
-      "from": 8466,
-      "durationInFrames": 6810,
+      "from": 8394,
+      "durationInFrames": 3416,
       "shots": [
         {
-          "from": 8466,
-          "image": "Crew-Arrival"
+          "from": 8394,
+          "image": "V2-034",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 8790,
-          "image": "Crew-Errands"
+          "from": 8502,
+          "image": "V2-035",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 9143,
-          "image": "Cafe-Older"
+          "from": 8806,
+          "image": "V2-036",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 9565,
-          "image": "Market-1994"
+          "from": 9013,
+          "image": "V2-037",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 9924,
-          "image": "Market-Payment"
+          "from": 9243,
+          "image": "V2-038",
+          "zoom": 1.6,
+          "x": 1,
+          "y": 0.65
         },
         {
-          "from": 10283,
-          "image": "Money-Alone"
+          "from": 9389,
+          "image": "V2-039",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 10684,
-          "image": "Crew-Talk"
+          "from": 9490,
+          "image": "V2-040",
+          "zoom": 1.7,
+          "x": 0.5,
+          "y": 0
         },
         {
-          "from": 10950,
-          "image": "Crew-Doubt"
+          "from": 9673,
+          "image": "V2-040",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 11130,
-          "image": "Crew-Talk"
+          "from": 9896,
+          "image": "V2-041",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 11264,
-          "image": "Kitchen-Boots"
+          "from": 10100,
+          "image": "V2-042",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 11470,
-          "image": "Garage-Key"
+          "from": 10280,
+          "image": "V2-043",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 11790,
-          "image": "Garage-Returned"
+          "from": 10449,
+          "image": "V2-044",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 11967,
-          "image": "Garage-Card"
+          "from": 10699,
+          "image": "V2-044a",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 12341,
-          "image": "Yard"
+          "from": 10848,
+          "image": "V2-045",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 12750,
-          "image": "Market-1994"
+          "from": 11124,
+          "image": "V2-046",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 13080,
-          "image": "Yard-Friends"
+          "from": 11275,
+          "image": "V2-047b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 13215,
-          "image": "Crew-Arrival"
-        },
-        {
-          "from": 13529,
-          "image": "Market-Closing"
-        },
-        {
-          "from": 13890,
-          "image": "Market-After"
-        },
-        {
-          "from": 14127,
-          "image": "Cafe-Older"
-        },
-        {
-          "from": 14369,
-          "image": "Kitchen-Night"
-        },
-        {
-          "from": 14730,
-          "image": "Kitchen-Lie"
-        },
-        {
-          "from": 14952,
-          "image": "Kitchen-Wash"
+          "from": 11633,
+          "image": "V2-048b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         }
       ]
     },
     {
       "id": "Weight",
       "title": "Вес",
-      "from": 15276,
-      "durationInFrames": 9856,
+      "from": 11810,
+      "durationInFrames": 10023,
       "shots": [
         {
-          "from": 15276,
-          "image": "Kitchen-Upgrade"
+          "from": 11810,
+          "image": "V2-049",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 15657,
-          "image": "Birthday-Park"
+          "from": 11918,
+          "image": "V2-050",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 15900,
-          "image": "Birthday-Order"
+          "from": 12246,
+          "image": "V2-051",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 16169,
-          "image": "Birthday"
+          "from": 12498,
+          "image": "V2-052b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 16290,
-          "image": "Yard-Coins"
+          "from": 12882,
+          "image": "V2-053",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 16410,
-          "image": "Birthday"
+          "from": 13146,
+          "image": "V2-054",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 16536,
-          "image": "River-Drive"
+          "from": 13307,
+          "image": "V2-055",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 16710,
-          "image": "Riverside"
+          "from": 13799,
+          "image": "V2-056",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 16950,
-          "image": "River-Dream"
+          "from": 13969,
+          "image": "V2-057",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 17263,
-          "image": "Cafe-Viktor-Late"
+          "from": 14183,
+          "image": "V2-058",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 17610,
-          "image": "Cafe-Reveal"
+          "from": 14528,
+          "image": "V2-059",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 17921,
-          "image": "Roadside-Meeting"
+          "from": 14622,
+          "image": "V2-060",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 18401,
-          "image": "Market-Rain"
+          "from": 14687,
+          "image": "V2-060b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 18660,
-          "image": "Market-Reopen"
+          "from": 14883,
+          "image": "V2-061",
+          "zoom": 1.32,
+          "x": 0.5,
+          "y": 0
         },
         {
-          "from": 18900,
-          "image": "Money-Alone"
+          "from": 15119,
+          "image": "V2-062",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 19181,
-          "image": "Cafe-Pressure"
+          "from": 15306,
+          "image": "V2-064",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 19530,
-          "image": "Cafe-Reveal"
+          "from": 15371,
+          "image": "V2-063",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 19920,
-          "image": "Cafe-Name"
+          "from": 15601,
+          "image": "V2-064",
+          "zoom": 1.3,
+          "x": 0.5,
+          "y": 0.45
         },
         {
-          "from": 20177,
-          "image": "Lavrov-Shop"
+          "from": 15850,
+          "image": "V2-065",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 20499,
-          "image": "Cafe-Reveal"
+          "from": 15988,
+          "image": "V2-066",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 20730,
-          "image": "Cafe-Viktor-Reply"
+          "from": 16216,
+          "image": "V2-066",
+          "zoom": 1.4,
+          "x": 0.5,
+          "y": 0.4
         },
         {
-          "from": 21027,
-          "image": "Cafe-Outside"
+          "from": 16380,
+          "image": "V2-067",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 21240,
-          "image": "Cafe-Warning"
+          "from": 16429,
+          "image": "V2-068",
+          "zoom": 1.3,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 21555,
-          "image": "Money-Alone"
+          "from": 16564,
+          "image": "V2-068",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 21777,
-          "image": "Lavrov-Confront"
+          "from": 16765,
+          "image": "V2-068a",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 22170,
-          "image": "Lavrov-No"
+          "from": 16854,
+          "image": "V2-068",
+          "zoom": 1.2,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 22556,
-          "image": "Lavrov-Drawer"
+          "from": 16889,
+          "image": "V2-069",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 22950,
-          "image": "Lavrov-Shaken"
+          "from": 17128,
+          "image": "V2-070",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 23348,
-          "image": "Roman-Car"
+          "from": 17537,
+          "image": "V2-071",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 23580,
-          "image": "Garage-Card"
+          "from": 17909,
+          "image": "V2-072",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 23780,
-          "image": "Lavrov-Shop"
+          "from": 18059,
+          "image": "V2-073",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 24089,
-          "image": "Arrest-Step"
+          "from": 18240,
+          "image": "V2-074",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 24390,
-          "image": "Arrest"
+          "from": 18487,
+          "image": "V2-075",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 24600,
-          "image": "Arrest-Neighbor"
+          "from": 18722,
+          "image": "V2-076",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 24737,
-          "image": "Arrest-Mother"
+          "from": 18955,
+          "image": "V2-077",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 19222,
+          "image": "V2-078",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 19512,
+          "image": "V2-079",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 19772,
+          "image": "V2-080",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 20129,
+          "image": "V2-081",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 20333,
+          "image": "V2-082",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 20434,
+          "image": "V2-083",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 20554,
+          "image": "V2-084",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 20726,
+          "image": "V2-085",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 20981,
+          "image": "V2-086",
+          "zoom": 1.23,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "from": 21142,
+          "image": "V2-087",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 21425,
+          "image": "V2-088",
+          "zoom": 1.29,
+          "x": 0.5,
+          "y": 0
+        },
+        {
+          "from": 21540,
+          "image": "V2-089",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         }
       ]
     },
     {
-      "id": "Reckoning",
-      "title": "Расплата",
-      "from": 25132,
-      "durationInFrames": 8093,
+      "id": "Bars",
+      "title": "За решёткой",
+      "from": 21833,
+      "durationInFrames": 10691,
       "shots": [
         {
-          "from": 25132,
-          "image": "Remand-Night"
+          "from": 21833,
+          "image": "V2-090",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 25557,
-          "image": "Remand"
+          "from": 21941,
+          "image": "V2-091",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 25874,
-          "image": "Remand-Corridor"
+          "from": 22241,
+          "image": "V2-092",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 26343,
-          "image": "Remand-Crowding"
+          "from": 22454,
+          "image": "V2-093b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 26607,
-          "image": "Remand-Wait"
+          "from": 22747,
+          "image": "V2-094",
+          "zoom": 1.25,
+          "x": 0.5,
+          "y": 0
         },
         {
-          "from": 26982,
-          "image": "Remand-Questions"
+          "from": 23027,
+          "image": "V2-095",
+          "zoom": 1.39,
+          "x": 0.5,
+          "y": 0
         },
         {
-          "from": 27087,
-          "image": "Remand-Lawyer"
+          "from": 23330,
+          "image": "V2-095",
+          "zoom": 2,
+          "x": 1,
+          "y": 0.12
         },
         {
-          "from": 27423,
-          "image": "Remand-Lawyer-Reply"
+          "from": 23536,
+          "image": "V2-097",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 27507,
-          "image": "Remand-Lawyer"
+          "from": 23803,
+          "image": "V2-098",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 27780,
-          "image": "Remand-Lawyer-Reply"
+          "from": 24101,
+          "image": "V2-099",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 28221,
-          "image": "Remand"
+          "from": 24250,
+          "image": "V2-100",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 28550,
-          "image": "Remand-Newspaper"
+          "from": 24619,
+          "image": "V2-101",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 28830,
-          "image": "Remand-Deadline"
+          "from": 24859,
+          "image": "V2-102",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 29070,
-          "image": "Remand-Lawyer"
+          "from": 25108,
+          "image": "V2-101",
+          "zoom": 1.75,
+          "x": 1,
+          "y": 0.5
         },
         {
-          "from": 29332,
-          "image": "Remand-Visit"
+          "from": 25334,
+          "image": "V2-104",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 29511,
-          "image": "Remand-Boots"
+          "from": 25679,
+          "image": "V2-105",
+          "zoom": 1.34,
+          "x": 0,
+          "y": 0.28
         },
         {
-          "from": 29667,
-          "image": "Remand-Visit"
+          "from": 26006,
+          "image": "V2-106",
+          "zoom": 1.44,
+          "x": 0.25,
+          "y": 0
         },
         {
-          "from": 29980,
-          "image": "Remand-Mother"
+          "from": 26342,
+          "image": "V2-107",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 30179,
-          "image": "Remand-Visit"
+          "from": 26668,
+          "image": "V2-105",
+          "zoom": 1.7,
+          "x": 0,
+          "y": 0
         },
         {
-          "from": 30478,
-          "image": "Court"
+          "from": 26800,
+          "image": "V2-108b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 30780,
-          "image": "Court-Lavrov"
+          "from": 26879,
+          "image": "V2-109",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 30960,
-          "image": "Lavrov-Shaken"
+          "from": 27124,
+          "image": "V2-110",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 31162,
-          "image": "Court"
+          "from": 27232,
+          "image": "V2-111",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 31366,
-          "image": "Court-Sentence"
+          "from": 27489,
+          "image": "V2-112",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 31707,
-          "image": "Court-Two"
+          "from": 27723,
+          "image": "V2-113",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 32069,
-          "image": "Court-Sentence"
+          "from": 27837,
+          "image": "V2-113a",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 32417,
-          "image": "Court-Breath"
+          "from": 27952,
+          "image": "V2-114",
+          "zoom": 1.25,
+          "x": 0.5,
+          "y": 0
         },
         {
-          "from": 32715,
-          "image": "Court-Mother"
+          "from": 28069,
+          "image": "V2-115",
+          "zoom": 1.28,
+          "x": 0.88,
+          "y": 0.25
         },
         {
-          "from": 33030,
-          "image": "Mother-Wait"
+          "from": 28463,
+          "image": "V2-116",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 28811,
+          "image": "V2-117",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 29058,
+          "image": "V2-118",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 29248,
+          "image": "V2-119",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 29579,
+          "image": "V2-120",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 29795,
+          "image": "V2-121",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 30016,
+          "image": "V2-122",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 30165,
+          "image": "V2-123",
+          "zoom": 1.62,
+          "x": 1,
+          "y": 1
+        },
+        {
+          "from": 30597,
+          "image": "V2-124",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 30877,
+          "image": "V2-125",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 31285,
+          "image": "V2-126",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 31540,
+          "image": "V2-127",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 31681,
+          "image": "V2-128",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 31972,
+          "image": "V2-129",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 32240,
+          "image": "V2-129",
+          "zoom": 1.33,
+          "x": 0,
+          "y": 0.06
         }
       ]
     },
     {
-      "id": "Beyond",
-      "title": "По ту сторону",
-      "from": 33225,
-      "durationInFrames": 7439,
+      "id": "Verdict",
+      "title": "Приговор",
+      "from": 32524,
+      "durationInFrames": 4134,
       "shots": [
         {
-          "from": 33225,
-          "image": "Transport"
+          "from": 32524,
+          "image": "V2-130",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 33501,
-          "image": "Colony-Yard"
+          "from": 32632,
+          "image": "V2-131",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 33810,
-          "image": "Colony-Entry"
+          "from": 32745,
+          "image": "V2-132",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 34020,
-          "image": "Colony-Dorm"
+          "from": 33023,
+          "image": "V2-133",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 34380,
-          "image": "Colony-Mess"
+          "from": 33184,
+          "image": "V2-134",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 34560,
-          "image": "Colony-Yard"
+          "from": 33355,
+          "image": "V2-135",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 34843,
-          "image": "Colony-Mess"
+          "from": 33801,
+          "image": "V2-136",
+          "zoom": 1.28,
+          "x": 0,
+          "y": 0.12
         },
         {
-          "from": 35155,
-          "image": "Dorm-Conflict"
+          "from": 33895,
+          "image": "V2-135",
+          "zoom": 1.65,
+          "x": 0.03,
+          "y": 0
         },
         {
-          "from": 35370,
-          "image": "Dorm-Photo"
+          "from": 33979,
+          "image": "V2-137",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 35820,
-          "image": "Dorm-Return"
+          "from": 34055,
+          "image": "V2-137",
+          "zoom": 2.05,
+          "x": 1,
+          "y": 0.65
         },
         {
-          "from": 36120,
-          "image": "Mess-Boris"
+          "from": 34310,
+          "image": "V2-138",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 36420,
-          "image": "Dorm-Pavel"
+          "from": 34492,
+          "image": "V2-139",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 36690,
-          "image": "Workshop-Pavel-Talk"
+          "from": 34747,
+          "image": "V2-140",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 37020,
-          "image": "Dorm-Introductions"
+          "from": 35150,
+          "image": "V2-140a",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 37367,
-          "image": "Workshop-Pavel"
+          "from": 35248,
+          "image": "V2-140",
+          "zoom": 1.86,
+          "x": 1,
+          "y": 0.24
         },
         {
-          "from": 37590,
-          "image": "Workshop-Chair"
+          "from": 35409,
+          "image": "V2-142",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 35620,
+          "image": "V2-143",
+          "zoom": 1.45,
+          "x": 0.55,
+          "y": 0.4
+        },
+        {
+          "from": 35765,
+          "image": "V2-144",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 36050,
+          "image": "V2-145",
+          "zoom": 1.4,
+          "x": 0.46,
+          "y": 0
+        },
+        {
+          "from": 36312,
+          "image": "V2-146",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        }
+      ]
+    },
+    {
+      "id": "Colony",
+      "title": "Зона",
+      "from": 36658,
+      "durationInFrames": 13287,
+      "shots": [
+        {
+          "from": 36658,
+          "image": "V2-147",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 36766,
+          "image": "V2-148",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 37116,
+          "image": "V2-149",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 37472,
+          "image": "V2-150b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
           "from": 37800,
-          "image": "Workshop-Pavel-Talk"
+          "image": "V2-151",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 38130,
-          "image": "Workshop-Bike"
+          "from": 38117,
+          "image": "V2-152",
+          "zoom": 1.5,
+          "x": 0.5,
+          "y": 1
         },
         {
-          "from": 38280,
-          "image": "Workshop-Pavel"
+          "from": 38328,
+          "image": "V2-152",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 38419,
-          "image": "Dorm-Night"
+          "from": 38415,
+          "image": "V2-152a",
+          "zoom": 1.27,
+          "x": 0.5,
+          "y": 0
         },
         {
-          "from": 38670,
-          "image": "Colony-Roll"
+          "from": 38513,
+          "image": "V2-153",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 38839,
-          "image": "Colony-Mess"
+          "from": 38710,
+          "image": "V2-154",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 39161,
-          "image": "Colony-Mail"
+          "from": 38960,
+          "image": "V2-155",
+          "zoom": 1.35,
+          "x": 0.5,
+          "y": 0.23
         },
         {
-          "from": 39330,
-          "image": "Mother-Wait"
+          "from": 39190,
+          "image": "V2-156",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 39570,
-          "image": "Dorm-Letters"
+          "from": 39449,
+          "image": "V2-157b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 39941,
-          "image": "Mess-Promise"
+          "from": 39805,
+          "image": "V2-158",
+          "zoom": 1.8,
+          "x": 0,
+          "y": 0.25
         },
         {
-          "from": 40290,
-          "image": "Crew-Arrival"
+          "from": 39897,
+          "image": "V2-157b",
+          "zoom": 1.9,
+          "x": 1,
+          "y": 0
+        },
+        {
+          "from": 39999,
+          "image": "V2-159",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 40095,
+          "image": "V2-159a",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 40347,
+          "image": "V2-160",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 40489,
+          "image": "V2-161",
+          "zoom": 1.68,
+          "x": 1,
+          "y": 0
+        },
+        {
+          "from": 40770,
+          "image": "V2-162",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 40947,
+          "image": "V2-163",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 41141,
+          "image": "V2-164",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 41600,
+          "image": "V2-165c",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 41866,
+          "image": "V2-166",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 42094,
+          "image": "V2-167",
+          "zoom": 2.09,
+          "x": 1,
+          "y": 0.3
+        },
+        {
+          "from": 42322,
+          "image": "V2-168",
+          "zoom": 1.7,
+          "x": 0,
+          "y": 0.3
+        },
+        {
+          "from": 42416,
+          "image": "V2-169",
+          "zoom": 1.6,
+          "x": 1,
+          "y": 0.25
+        },
+        {
+          "from": 42588,
+          "image": "V2-169",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 42821,
+          "image": "V2-170",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 42957,
+          "image": "V2-170a",
+          "zoom": 1.75,
+          "x": 0,
+          "y": 0.25
+        },
+        {
+          "from": 43065,
+          "image": "V2-171",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 43176,
+          "image": "V2-172",
+          "zoom": 1.45,
+          "x": 0.7,
+          "y": 0.35
+        },
+        {
+          "from": 43401,
+          "image": "V2-173",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 43677,
+          "image": "V2-174",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 43949,
+          "image": "V2-175",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 44136,
+          "image": "V2-176",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 44311,
+          "image": "V2-177",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 44659,
+          "image": "V2-178",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 44820,
+          "image": "V2-179",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 45029,
+          "image": "V2-180",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 45302,
+          "image": "V2-181",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 45515,
+          "image": "V2-182",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 45786,
+          "image": "V2-183",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 46094,
+          "image": "V2-184",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 46494,
+          "image": "V2-185",
+          "zoom": 1.55,
+          "x": 1,
+          "y": 0.55
+        },
+        {
+          "from": 46746,
+          "image": "V2-186",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 47097,
+          "image": "V2-187",
+          "zoom": 1.45,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "from": 47471,
+          "image": "V2-188",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 47623,
+          "image": "V2-189",
+          "zoom": 1.46,
+          "x": 1,
+          "y": 0
+        },
+        {
+          "from": 47848,
+          "image": "V2-190",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 48076,
+          "image": "V2-191",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 48430,
+          "image": "V2-192",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 48721,
+          "image": "V2-193",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 49023,
+          "image": "V2-193a",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 49095,
+          "image": "V2-194",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 49212,
+          "image": "V2-195b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 49473,
+          "image": "V2-196",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 49641,
+          "image": "V2-197",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         }
       ]
     },
     {
-      "id": "LongYears",
-      "title": "Долгие годы",
-      "from": 40664,
-      "durationInFrames": 15546,
+      "id": "Word",
+      "title": "Цена слова",
+      "from": 49945,
+      "durationInFrames": 11916,
       "shots": [
         {
-          "from": 40664,
-          "image": "Dorm-Winter"
+          "from": 49945,
+          "image": "V2-198",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 40800,
-          "image": "Dorm-New-Year"
+          "from": 50053,
+          "image": "V2-199",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 40950,
-          "image": "Dorm-Cookies"
+          "from": 50420,
+          "image": "V2-200",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 41100,
-          "image": "Pavel-Photo"
+          "from": 50560,
+          "image": "V2-201",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 41501,
-          "image": "Kitchen-Empty"
+          "from": 50932,
+          "image": "V2-202",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 41813,
-          "image": "Dorm-Newspaper"
+          "from": 51116,
+          "image": "V2-203",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 42226,
-          "image": "Dorm-Letters"
+          "from": 51376,
+          "image": "V2-203",
+          "zoom": 1.78,
+          "x": 1,
+          "y": 1
         },
         {
-          "from": 42576,
-          "image": "Mess-Parcel"
+          "from": 51613,
+          "image": "V2-204",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 42960,
-          "image": "Dorm-Letters"
+          "from": 51702,
+          "image": "V2-205",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 43243,
-          "image": "Workshop-Chair"
+          "from": 51882,
+          "image": "V2-206",
+          "zoom": 1.52,
+          "x": 0.5,
+          "y": 0
         },
         {
-          "from": 43470,
-          "image": "Workshop-Pavel-Talk"
+          "from": 52216,
+          "image": "V2-207",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 43680,
-          "image": "Bread-Pavel"
+          "from": 52487,
+          "image": "V2-208",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 43836,
-          "image": "Workshop-Pavel"
+          "from": 52796,
+          "image": "V2-209",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 44010,
-          "image": "Garage-Tools"
+          "from": 53136,
+          "image": "V2-210",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 44189,
-          "image": "Colony-Visit"
+          "from": 53268,
+          "image": "V2-211",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 44520,
-          "image": "Visit-Photo"
+          "from": 53494,
+          "image": "V2-212",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 44730,
-          "image": "Colony-Visit"
+          "from": 53634,
+          "image": "V2-213",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 44876,
-          "image": "Colony-Visit-Reverse"
+          "from": 53945,
+          "image": "V2-213",
+          "zoom": 1.7,
+          "x": 1,
+          "y": 0.23
         },
         {
-          "from": 45240,
-          "image": "Colony-Visit"
+          "from": 54072,
+          "image": "V2-214",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 45536,
-          "image": "Visit-Glasses"
+          "from": 54437,
+          "image": "V2-215",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 45822,
-          "image": "Colony-Clinic"
+          "from": 54708,
+          "image": "V2-216",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 46230,
-          "image": "Dorm-Cough"
+          "from": 54903,
+          "image": "V2-217",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 46530,
-          "image": "Colony-Clinic"
+          "from": 55163,
+          "image": "V2-218",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 46707,
-          "image": "Colony-Yard-Summer"
+          "from": 55435,
+          "image": "V2-219",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 47025,
-          "image": "Mother-Prices"
+          "from": 55540,
+          "image": "V2-220",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 47220,
-          "image": "Colony-Workshop-Idle"
+          "from": 55665,
+          "image": "V2-221b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 47384,
-          "image": "Colony-Yard"
+          "from": 55766,
+          "image": "V2-222",
+          "zoom": 2.5,
+          "x": 0.417,
+          "y": 0
         },
         {
-          "from": 47797,
-          "image": "Workshop-Aftermath"
+          "from": 55898,
+          "image": "V2-222a",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 48120,
-          "image": "Colony-Workshop-Idle"
+          "from": 56037,
+          "image": "V2-223",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 48409,
-          "image": "Workshop-Boris"
+          "from": 56195,
+          "image": "V2-224",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 48800,
-          "image": "Colony-Dorm"
+          "from": 56575,
+          "image": "V2-225",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 49080,
-          "image": "Dorm-Conflict"
+          "from": 56819,
+          "image": "V2-226",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 49383,
-          "image": "Pavel-Pack"
+          "from": 57045,
+          "image": "V2-227",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 49710,
-          "image": "Pavel-Photo"
+          "from": 57304,
+          "image": "V2-228",
+          "zoom": 1.27,
+          "x": 0,
+          "y": 0.4
         },
         {
-          "from": 49978,
-          "image": "Pavel-Pack-Reverse"
+          "from": 57647,
+          "image": "V2-229",
+          "zoom": 2,
+          "x": 0,
+          "y": 0.13
         },
         {
-          "from": 50197,
-          "image": "Garage-1993"
+          "from": 57986,
+          "image": "V2-230",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 50605,
-          "image": "Pavel-Pack"
+          "from": 58235,
+          "image": "V2-231",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 50689,
-          "image": "Workshop-Admission"
+          "from": 58473,
+          "image": "V2-232",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 51000,
-          "image": "Workshop-Aftermath"
+          "from": 58651,
+          "image": "V2-233",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 51229,
-          "image": "Dorm-Conflict"
+          "from": 58766,
+          "image": "V2-086",
+          "zoom": 1.35,
+          "x": 0,
+          "y": 0
         },
         {
-          "from": 51420,
-          "image": "Dorm-Boris"
+          "from": 58883,
+          "image": "V2-082",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 51780,
-          "image": "Dorm-Intervene"
+          "from": 59023,
+          "image": "V2-083",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 52038,
-          "image": "Mess-Alone"
+          "from": 59102,
+          "image": "V2-214",
+          "zoom": 1.75,
+          "x": 0,
+          "y": 0.25
         },
         {
-          "from": 52350,
-          "image": "Colony-Roll"
+          "from": 59332,
+          "image": "V2-236",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 52614,
-          "image": "Pavel-Departure"
+          "from": 59543,
+          "image": "V2-236",
+          "zoom": 1.4,
+          "x": 0.12,
+          "y": 0
         },
         {
-          "from": 52893,
-          "image": "Pavel-Advice"
+          "from": 59812,
+          "image": "V2-237",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 53157,
-          "image": "Pavel-Listening"
+          "from": 60021,
+          "image": "V2-238",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 53385,
-          "image": "Pavel-Advice"
+          "from": 60319,
+          "image": "V2-239",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 53669,
-          "image": "Pavel-Departure-Wide"
+          "from": 60659,
+          "image": "V2-240",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 54120,
-          "image": "Dorm-Letters"
+          "from": 60906,
+          "image": "V2-241",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 54391,
-          "image": "Dorm-Books"
+          "from": 61033,
+          "image": "V2-015",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 54630,
-          "image": "Garage-Manual"
+          "from": 61143,
+          "image": "V2-241a",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 54833,
-          "image": "Dorm-Letters-Summer"
+          "from": 61381,
+          "image": "V2-242",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 55170,
-          "image": "Dorm-Unease"
-        },
-        {
-          "from": 55350,
-          "image": "Remand-Boots"
-        },
-        {
-          "from": 55530,
-          "image": "Dorm-Snapshot"
-        },
-        {
-          "from": 55710,
-          "image": "Yard-Memory"
-        },
-        {
-          "from": 55980,
-          "image": "Gate-Road"
+          "from": 61654,
+          "image": "V2-243",
+          "zoom": 1.3,
+          "x": 0,
+          "y": 0
         }
       ]
     },
     {
       "id": "Freedom",
       "title": "Свобода",
-      "from": 56210,
-      "durationInFrames": 5843,
+      "from": 61861,
+      "durationInFrames": 5106,
       "shots": [
         {
-          "from": 56210,
-          "image": "Gate-Arrival"
+          "from": 61861,
+          "image": "V2-244",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 56430,
-          "image": "Gate-Handle"
+          "from": 61969,
+          "image": "V2-245",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 56578,
-          "image": "Gate-Wait"
+          "from": 62301,
+          "image": "V2-001",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 56672,
-          "image": "Gate-Kostya"
+          "from": 62474,
+          "image": "V2-247",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 56970,
-          "image": "City-Restaurant"
+          "from": 62795,
+          "image": "V2-248",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 57150,
-          "image": "Yard-Coins"
+          "from": 63029,
+          "image": "V2-249",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 57387,
-          "image": "Gate-Wait"
+          "from": 63192,
+          "image": "V2-250",
+          "zoom": 1.38,
+          "x": 1,
+          "y": 0.5
         },
         {
-          "from": 57781,
-          "image": "Gate-Kostya"
+          "from": 63261,
+          "image": "V2-250a",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 57960,
-          "image": "Gate-Arrival"
+          "from": 63571,
+          "image": "V2-251",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 58176,
-          "image": "Gate-Refusal"
+          "from": 63690,
+          "image": "V2-251",
+          "zoom": 1.68,
+          "x": 0,
+          "y": 0
         },
         {
-          "from": 58470,
-          "image": "Gate-Friend"
+          "from": 63876,
+          "image": "V2-252b",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 58734,
-          "image": "Gate-Departure"
+          "from": 64066,
+          "image": "V2-253",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 58964,
-          "image": "Gate-Walk"
+          "from": 64195,
+          "image": "V2-254",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 59085,
-          "image": "Bus-Home"
+          "from": 64284,
+          "image": "V2-255",
+          "zoom": 2.54,
+          "x": 0.99,
+          "y": 0.26
         },
         {
-          "from": 59257,
-          "image": "Home-Return"
+          "from": 64363,
+          "image": "V2-255",
+          "zoom": 2.15,
+          "x": 0.46,
+          "y": 1
         },
         {
-          "from": 59555,
-          "image": "Lavrov-Return"
+          "from": 64427,
+          "image": "V2-255",
+          "zoom": 1.88,
+          "x": 0.71,
+          "y": 0.16
         },
         {
-          "from": 59970,
-          "image": "Lavrov-Return-Reverse"
+          "from": 64512,
+          "image": "V2-256",
+          "zoom": 1.28,
+          "x": 0,
+          "y": 0.8
         },
         {
-          "from": 60330,
-          "image": "Lavrov-Return"
+          "from": 64767,
+          "image": "V2-257",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 60632,
-          "image": "Job-Search"
+          "from": 65100,
+          "image": "V2-258",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 60780,
-          "image": "New-Shop"
+          "from": 65275,
+          "image": "V2-259",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 61020,
-          "image": "Job-Grocery"
+          "from": 65498,
+          "image": "V2-259a",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 61242,
-          "image": "Final-Table"
+          "from": 65547,
+          "image": "V2-260",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         },
         {
-          "from": 61491,
-          "image": "Final-Quiet"
+          "from": 65820,
+          "image": "V2-261",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 66022,
+          "image": "V2-261a",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 66069,
+          "image": "V2-262",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 66275,
+          "image": "V2-263",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 66448,
+          "image": "V2-264",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "from": 66667,
+          "image": "V2-265",
+          "zoom": 1,
+          "x": 0.5,
+          "y": 0.5
         }
       ]
     }
@@ -1028,78 +2223,88 @@
   "facts": [
     {
       "key": "yardAge",
-      "from": 2579,
-      "durationInFrames": 138
-    },
-    {
-      "key": "crimeGroups",
-      "from": 12341,
-      "durationInFrames": 246
+      "from": 2332,
+      "durationInFrames": 288
     },
     {
       "key": "groupCrime",
-      "from": 17921,
-      "durationInFrames": 222
+      "from": 17537,
+      "durationInFrames": 372
     },
     {
       "key": "arrested",
-      "from": 24089,
-      "durationInFrames": 150
+      "from": 21941,
+      "durationInFrames": 300
     },
     {
       "key": "prisoner1995",
-      "from": 25996,
-      "durationInFrames": 219
+      "from": 24250,
+      "durationInFrames": 369
     },
     {
       "key": "remandCase",
-      "from": 26344,
-      "durationInFrames": 213
+      "from": 30165,
+      "durationInFrames": 378
     },
     {
       "key": "criminalCode",
-      "from": 28624,
-      "durationInFrames": 282
+      "from": 31972,
+      "durationInFrames": 492
     },
     {
       "key": "sentence",
-      "from": 31366,
-      "durationInFrames": 249
+      "from": 34747,
+      "durationInFrames": 403
     },
     {
       "key": "executionCode",
-      "from": 33501,
-      "durationInFrames": 156
+      "from": 36766,
+      "durationInFrames": 321
     },
     {
       "key": "day365",
-      "from": 39941,
-      "durationInFrames": 138
+      "from": 45786,
+      "durationInFrames": 300
     },
     {
       "key": "denomination",
-      "from": 41870,
-      "durationInFrames": 171
+      "from": 46094,
+      "durationInFrames": 345
+    },
+    {
+      "key": "visit",
+      "from": 46746,
+      "durationInFrames": 270
     },
     {
       "key": "default98",
-      "from": 46822,
-      "durationInFrames": 168
+      "from": 50053,
+      "durationInFrames": 348
     },
     {
       "key": "prisoner1998",
-      "from": 47384,
-      "durationInFrames": 222
+      "from": 50560,
+      "durationInFrames": 372
+    },
+    {
+      "key": "isolation",
+      "from": 56195,
+      "durationInFrames": 330
+    },
+    {
+      "key": "strict",
+      "from": 57045,
+      "durationInFrames": 259
     },
     {
       "key": "spring99",
-      "from": 54391,
-      "durationInFrames": 138
+      "from": 60021,
+      "durationInFrames": 288
     },
     {
       "key": "released",
-      "from": 56241,
-      "durationInFrames": 147
+      "from": 61969,
+      "durationInFrames": 332
     }
   ]
 }
