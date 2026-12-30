@@ -12,6 +12,7 @@ import traceback
 import subprocess
 from CheckExport import CHECKS, AUDIO, STATUS_RU
 from StudioTemp import operation
+from AudioLibrary import project_check
 import sys
 import uuid
 from datetime import datetime
@@ -74,7 +75,13 @@ def fingerprint(project, entry):
         roots += [ROOT / "Engine", ROOT / "Library", channel / "Library", channel / "Compositions.tsx"]
     h = hashlib.sha256()
     for root in roots:
-        for path in sorted(root.rglob("*")) if root.is_dir() else [root]:
+        if root == ROOT / "Library":
+            # Selected WAV hashes are verified separately before export.
+            paths = sorted(p for child in root.iterdir() if child.name != "Audio"
+                           for p in (child.rglob("*") if child.is_dir() else [child]))
+        else:
+            paths = sorted(root.rglob("*")) if root.is_dir() else [root]
+        for path in paths:
             rel = path.relative_to(root)
             if not path.is_file() or "Export" in rel.parts or path.suffix == ".md" or any(
                     part.startswith(".narration-") for part in rel.parts):
@@ -270,6 +277,9 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False)
     project = safe(project)
     meta = read(project / "Project.json")
     require(meta["id"] == cid, "Неверная композиция")
+    license_result = project_check(project, meta)
+    if license_result:
+        print(license_result, flush=True)
     frames = sum(s["durationInFrames"] for s in meta["scenes"])
     require(frames == meta.get("durationInFrames", frames) and frames > 0 and meta["fps"] > 0,
             "Неверная длительность")

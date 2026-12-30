@@ -8,6 +8,15 @@ node_modules/
 /System/ElevenLabs.json.tmp
 /System/ElevenLabs.json.pending
 /System/Temp/
+/800-game-sound-effects.zip
+/99 Sound Effects.rar
+/99Sounds_x_Dronny_Darko_Cinematic_Textures.zip
+/BVKER-Footsteps.zip
+/Library/Audio/Local/
+/Library/Audio/**/*.wav
+/Library/Audio/**/*.mp3
+/Library/Audio/**/*.flac
+/Library/Audio/**/*.ogg
 **/Audio/.narration-pending/
 **/Audio/.narration-work/
 **/Audio/.narration-assembly.mp3
