@@ -55,9 +55,13 @@ def check_file(a):
         raise ValueError('Файл отсутствует или изменён — ' + a['path'])
 
 
+def document_path(pack, name):
+    return 'Local/Evidence/' + pack.get('evidenceDir', '') + Path(name).name
+
+
 def evidence(pack):
     for name, h in pack['documents'].items():
-        if digest(location('Local/Evidence/' + Path(name).name)) != h:
+        if digest(location(document_path(pack, name))) != h:
             raise ValueError('Изменено доказательство — ' + name)
 
 
@@ -140,20 +144,42 @@ def search(data, args):
         matches.append((rank, a))
     matches.sort(key=lambda pair: pair[1]['id'])
     matches.sort(key=lambda pair: pair[0], reverse=True)
-    for _, a in matches[:args.limit]:
+    seen = set()
+    for _, a in matches:
+        if a['sha256'] in seen:
+            continue
+        seen.add(a['sha256'])
         check_file(a)
         print(a['id'], a['category'], a['seconds'], a['title'], a['license'], a['path'])
+        if len(seen) == args.limit:
+            break
     if not matches:
         print('Нет допущенных совпадений')
 
 
-def restore(data):
+def restore(data, directory):
+    directory = directory.resolve(strict=True)
+    unpacked = (directory / 'Evidence').is_dir()
     for key, pack in data['packs'].items():
-        archive = ROOT / pack['archive']
-        if archive.parent != ROOT or archive.resolve() != archive or digest(archive) != pack['sha256']:
-            raise ValueError('Не совпадает архив — ' + str(archive))
+        archive = directory / pack['archive']
         files = [(a['member'], a['path'], a['sha256']) for a in data['assets'] if a['pack'] == key]
-        files.extend((n, 'Local/Evidence/' + Path(n).name, h) for n, h in pack['documents'].items())
+        files.extend((n, document_path(pack, n), h) for n, h in pack['documents'].items())
+        if unpacked:
+            for _, relative, expected in files:
+                path = location(relative)
+                source = directory / Path(relative).relative_to('Local')
+                if source.resolve() != source or digest(path if path.exists() else source) != expected:
+                    raise ValueError('Не совпадает SHA-256 — ' + relative)
+                if not path.exists():
+                    raw = source.read_bytes()
+                    if hashlib.sha256(raw).hexdigest() != expected:
+                        raise ValueError('Источник изменён — ' + relative)
+                    path.parent.mkdir(exist_ok=True, parents=True)
+                    with path.open('xb') as dest:
+                        dest.write(raw)
+            continue
+        if archive.parent != directory or archive.resolve() != archive or digest(archive) != pack['sha256']:
+            raise ValueError('Не совпадает архив — ' + str(archive))
         with archive.open('rb') as stream:
             z = zipfile.ZipFile(stream) if archive.suffix == '.zip' else None
             for name, relative, expected in files:
@@ -193,7 +219,7 @@ def main():
     s.add_argument('--limit', type=int, default=5)
     s.add_argument('--favorite', action='store_true')
     s.add_argument('--used', action='store_true')
-    sub.add_parser('restore')
+    sub.add_parser('restore').add_argument('directory', type=Path, help='Копия Local или внешний каталог пяти архивов')
     sub.add_parser('verify')
     sub.add_parser('check').add_argument('project', type=Path)
     args = parser.parse_args()
@@ -208,7 +234,7 @@ def main():
         search(data, args)
     else:
         if args.action == 'restore':
-            restore(data)
+            restore(data, args.directory)
         verify(data)
 
 
