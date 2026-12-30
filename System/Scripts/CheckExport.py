@@ -73,6 +73,12 @@ def loudness(video):
     return float(levels["input_i"]), float(levels["input_tp"])
 
 
+def audio_status(level, peak):
+    # Compare endpoints directly, avoiding subtraction at the 0.1 LUFS boundary.
+    status = "PASS" if -17 <= level <= -15 else "REVIEW" if -17.1 <= level <= -14.9 else "STOP"
+    return status, "PASS" if math.isfinite(peak) and peak <= -1.5 else "STOP"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("video", type=Path, help="MP4 в каталоге Export проекта")
@@ -261,11 +267,14 @@ def main():
         event("level")
         level, peak = loudness(video)
         print("AAC", level, "LUFS", peak, "dBTP")
-        level_ok = -17 <= level <= -15
-        peak_ok = math.isfinite(peak) and peak <= -1.5
-        event("level", "PASS" if level_ok else "STOP", f"{level} LUFS")
-        event("peak", "PASS" if peak_ok else "STOP", f"{peak} dBTP")
-        if not (level_ok and peak_ok):
+        level_status, peak_status = audio_status(level, peak)
+        if level_status == "REVIEW":
+            reason = f"{level} LUFS вне −17…−15, отклонение до 0,1 LUFS. Прослушать и записать решение владельца в Report.md"
+            warnings.append("level " + reason)
+            event("level", "WARNING", reason)
+        event("level", level_status, f"{level} LUFS")
+        event("peak", peak_status, f"{peak} dBTP")
+        if "STOP" in (level_status, peak_status):
             errors.append("Громкость AAC вне профиля −16 ±1 LUFS / ≤ −1,5 dBTP")
     for item in warnings:
         if args.events:
@@ -277,7 +286,7 @@ def main():
         raise ValueError(" / ".join(errors))
     result = "REVIEW" if warnings else "PASS"
     print("QA", result if args.events else STATUS_RU[result])
-    print("Технические параметры совпали. Сверьте изображение, паузы и звук с планом.")
+    print("Сверьте изображение, паузы и звук с планом.")
 
 
 if __name__ == "__main__":

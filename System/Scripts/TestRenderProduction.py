@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import wave
+from CheckExport import audio_status
 from array import array
 from pathlib import Path
 
@@ -222,6 +223,11 @@ registerRoot(()=> <Composition id="AudioTest" component={Film} width={640} heigh
 
 
 if __name__ == "__main__":
+    for level, expected in [(-17.11, "STOP"), (-17.1, "REVIEW"), (-17.01, "REVIEW"),
+                            (-17, "PASS"), (-16, "PASS"), (-15, "PASS"), (-14.99, "REVIEW"),
+                            (-14.9, "REVIEW"), (-14.89, "STOP"), (math.nan, "STOP")]:
+        require(audio_status(level, -1.5) == (expected, "PASS"), str(level))
+        require(audio_status(level, -1.499) == (expected, "STOP"), "True Peak")
     temp = safe(ROOT / "System/Temp")
     temp.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=temp, prefix="film-") as work:

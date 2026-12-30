@@ -263,13 +263,28 @@ function client() {
   check(key && /^[!-~]{16,}$/.test(key) && process.env.NODE_TLS_REJECT_UNAUTHORIZED !== '0' &&
     !process.env.NODE_DEBUG && !process.env.SSLKEYLOGFILE, 'Проверьте .env, ELEVENLABS_API_KEY и безопасное соединение');
   const api = async (path: string, body?: object) => {
-    const response = await fetch('https://api.elevenlabs.io/v1/'+path, {
-      method: body ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(body ? 600000 : 20000),
-      headers: {'xi-api-key': key, 'Content-Type':'application/json','Cache-Control':'no-cache'},
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    check(response.ok, 'ElevenLabs HTTP '+response.status);
-    return {data: await response.json(), headers: response.headers};
+    const readOnly=body===undefined;
+    for(let attempt=0;;attempt++) {
+      let delay=500*2**attempt;
+      const retry=readOnly && attempt<2;
+      try {
+        const response=await fetch('https://api.elevenlabs.io/v1/'+path,{
+          method:readOnly?'GET':'POST',redirect:'error',signal:AbortSignal.timeout(readOnly?20000:600000),
+          headers:{'xi-api-key':key,'Content-Type':'application/json','Cache-Control':'no-cache'},
+          body:JSON.stringify(body),
+        });
+        if(response.ok) return {data:await response.json(),headers:response.headers};
+        const wait=response.headers.get('retry-after');
+        if(wait) delay=Math.max(delay,/^\d+$/.test(wait)?Number(wait)*1000:Date.parse(wait)-Date.now());
+        check(retry && [408,429,500,502,503,504].includes(response.status) && delay<=10000,
+          'ElevenLabs HTTP '+response.status);
+        await response.body?.cancel();
+      } catch(error) {
+        if(!retry || !(error instanceof TypeError || (error instanceof Error && error.name==='TimeoutError'))) throw error;
+      }
+      console.warn('Повтор чтения ElevenLabs',attempt+1,'из 2 через',delay,'мс');
+      await new Promise(resolve=>setTimeout(resolve,delay));
+    }
   };
   return Object.assign(api, {fingerprint: sha(key)});
 }

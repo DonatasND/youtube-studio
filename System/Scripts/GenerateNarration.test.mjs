@@ -153,6 +153,16 @@ function offline(fs) {
   globalThis.fetch=async (url,{method,body})=>{
     const {pathname,searchParams}=new URL(url);
     const n=count();
+    if(process.env.FAULT==='post503' && method==='POST'){
+      fs.writeFileSync('posts',String(n+1));
+      return new Response(null,{status:503});
+    }
+    if(pathname.startsWith('/v1/history/') && ['recover503','unavailable'].includes(process.env.FAULT)){
+      const tries=fs.existsSync('reads')?Number(fs.readFileSync('reads','utf8')):0;
+      fs.writeFileSync('reads',String(tries+1));
+      if(!tries) throw new TypeError('network interrupted');
+      if(tries===1 || process.env.FAULT==='unavailable') return new Response(null,{status:503});
+    }
     if(method==='POST'){
       fs.writeFileSync('posts',String(n+1));
       if(process.env.FAULT==='lost') throw Error('missing response');
@@ -262,6 +272,18 @@ test('two segments, mastering and reuse preserve internal timing without SRT',t=
   cli();
   assert.deepEqual(read('Audio/Alignment.json'),result);
   assert.equal(read('posts'),2);
+});
+
+for(const fault of ['recover503','unavailable','post503']) test('bounded reads and single POST '+fault,t=>{
+  const {cli,read,file}=fixture(t);
+  cli([],fault,fault==='recover503'?undefined:/HTTP 503/);
+  if(fault!=='post503') assert.equal(read('reads'),3);
+  if(fault==='unavailable') cli(['--recover']);
+  if(fault==='post503'){
+    assert.ok(existsSync(file('System/ElevenLabs.json.pending')));
+    cli([],'',/Незавершённое списание/);
+  } else assert.equal(read('System/ElevenLabs.json').used,1);
+  assert.equal(read('posts'),1);
 });
 
 test('single voice completes and reuses without SRT',t=>{

@@ -239,7 +239,7 @@ def summary(record, state, log, diagnostic, verbose=False):
     print("Ошибок:", max(errors, int(status == "STOP")), " Предупреждений:", len(record["warnings"]))
     for item in record["warnings"]:
         show("WARNING", CHECKS[item["key"]] + " — " + item["value"])
-    titles = {"PASS": "Технический контроль пройден", "REVIEW": "Сверьте интервалы с замыслом",
+    titles = {"PASS": "Технический контроль пройден", "REVIEW": "Разберите предупреждения и зафиксируйте решение",
               "STOP": "Файл не допущен к публикации"}
     show(status, "ИТОГ — " + titles[status])
     if status == "STOP":

@@ -1,5 +1,8 @@
 import {Composition, Folder, registerRoot, Series} from 'remotion';
 import {NeZdes} from '../../Channels/NeZdes/Compositions';
+import {HarborStudy} from '../../System/Diagnostics/002 - Visual Study/Harbor';
+import {MixStudy} from '../../System/Diagnostics/003 - Mix Study/MixStudy';
+import {SevenMinutes,lengthFrames} from '../../System/Diagnostics/004 - Seven Minutes/SevenMinutes';
 import project from '../../System/Diagnostics/000 - Technical Test/Project.json';
 import {Motion} from '../../System/Diagnostics/000 - Technical Test/Scenes/001 - Motion';
 
@@ -23,6 +26,9 @@ const Root = () => (
   <>
     <NeZdes />
     <Folder name="Diagnostics">
+      <Composition id="SevenMinutes" component={SevenMinutes} width={1920} height={1080} fps={30} durationInFrames={lengthFrames}/>
+      <Composition id="MixStudy" component={MixStudy} width={1920} height={1080} fps={30} durationInFrames={360}/>
+      <Composition id="VisualStudy" component={HarborStudy} width={1920} height={1080} fps={30} durationInFrames={600}/>
       <Composition
         id={project.id}
         component={TechnicalTest}
