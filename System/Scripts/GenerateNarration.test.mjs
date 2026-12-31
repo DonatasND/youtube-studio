@@ -65,6 +65,35 @@ test('reject text mismatch',()=>assert.throws(()=>run(track(),track('Не.'))));
 test('reject wrong hash',()=>assert.throws(()=>run(track(),track(),Buffer.alloc(1960),'b'.repeat(64))));
 test('reject unconfirmed ending',()=>assert.throws(()=>run(track(),track(),Buffer.alloc(1960),'')));
 test('reject nonquiet ending',()=>assert.throws(()=>run(track(),track(),Buffer.alloc(1960,1))));
+function decay(levels=[100,12,3,1]) {
+  const pcm=Buffer.alloc(1960);
+  levels.forEach((level,k)=>{
+    for(let i=0;i<20;i++) pcm.writeInt16LE(i%2?level:-level,1800+40*k+2*i);
+  });
+  return pcm;
+}
+const admitDecay=(pcm,b=track(),review=hash)=>reviewedEnding('Да.',[track(),b],1,pcm,1000,hash,review,true);
+test('EL-012 decay requires explicit listening, preserves both tracks except final end',()=>{
+  const pcm=decay(),original=track();
+  assert.throws(()=>run(track(),track(),pcm));
+  const expected=track();
+  expected.character_end_times_seconds[2]=0.98;
+  assert.deepEqual(admitDecay(pcm,original),[expected,expected]);
+  assert.deepEqual(original,track());
+  assert.throws(()=>admitDecay(pcm,track(),'b'.repeat(64)));
+  const different=track();
+  different.character_end_times_seconds[2]=1.14;
+  assert.throws(()=>admitDecay(pcm,different));
+});
+for(const [name,levels] of Object.entries({
+  cutoff:[100,12,3,95],speech:[100,90,70,1],rebound:[10,12,2,1],
+  lateNoise:[100,12,3,9],plateau:[12,12,3,1],loud:[500,12,2,1]
+})) test('EL-012 decay blocks '+name,()=>assert.throws(()=>admitDecay(decay(levels))));
+test('EL-012 decay blocks isolated click',()=>{
+  const pcm=decay([100,0,0,0]);
+  pcm.writeInt16LE(15,1870);
+  assert.throws(()=>admitDecay(pcm));
+});
 test('reject inconsistent PCM duration',()=>assert.throws(()=>run(track(),track(),Buffer.alloc(1700))));
 test('reject spoken symbol beyond PCM even inside MP3',()=>{
   const a=track();
