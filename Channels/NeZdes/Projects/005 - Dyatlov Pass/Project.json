@@ -1,0 +1,87 @@
+{
+  "id": "nezdes-005",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "Tent",
+      "durationInFrames": 1987
+    },
+    {
+      "id": "Ten",
+      "durationInFrames": 2818
+    },
+    {
+      "id": "Camp",
+      "durationInFrames": 4095
+    },
+    {
+      "id": "Search",
+      "durationInFrames": 3449
+    },
+    {
+      "id": "Forest",
+      "durationInFrames": 3553
+    },
+    {
+      "id": "Mystery",
+      "durationInFrames": 2605
+    },
+    {
+      "id": "Slab",
+      "durationInFrames": 5317
+    },
+    {
+      "id": "Return",
+      "durationInFrames": 3894
+    },
+    {
+      "id": "Photo",
+      "durationInFrames": 2089
+    }
+  ],
+  "audio": "Audio/Narration.mp3",
+  "narration": {
+    "approvedBudget": 3408,
+    "provider": "elevenlabs",
+    "segmented": true,
+    "mastering": true,
+    "voiceId": "vpZPTtZ8M7lCRhLvDsA3",
+    "modelId": "eleven_v4_turbo",
+    "language": "ru",
+    "stability": 0.5,
+    "similarityBoost": 0.75,
+    "outputFormat": "mp3_44100_192",
+    "quote": {
+      "tier": "creator",
+      "modelId": "eleven_v4_turbo",
+      "modelMultiplier": 0.5,
+      "voiceMultiplier": 1,
+      "creditsPerCharacter": 0.22
+    },
+    "muteTailMs": {
+      "f1bfaa0c84028901b2d4f43b79aef61b9255e3ec4a594f526fb2270de076a126": 60,
+      "4e6c08d65d2eed88b0533b20660d4dc1cece3149c0f7371b374e38e90efae6a1": 90,
+      "89f72ada377258e7faba8b38e8ffcf929386da0f763e007d20d604b7fe7ef5b9": 60,
+      "3a2f5b8a0e7bacb387e0740f18c666b7c375e6db3759fd75d7b6d1c2de0fa7e1": 145
+    }
+  },
+  "durationInFrames": 29807,
+  "audioLibrary": [
+    "game-43125f03b0ddf41e",
+    "game-163058a7d535896a",
+    "game-1dda71833e427966",
+    "game-6b17e0c479e8d91c",
+    "game-96226abe4a088c1e",
+    "game-ad5fe19ccb91fe83",
+    "game-6acdac738bd074d0",
+    "wide-98f6bde7fe0e0e63",
+    "wide-b4cba941edefa269",
+    "wide-5226b9429b9dd18b",
+    "wide-75dad2c444d3adb7",
+    "wide-6e340a5ea30e3a4a",
+    "wide-e3d7fa2cc1840565",
+    "wide-267ee11c85012246"
+  ]
+}
