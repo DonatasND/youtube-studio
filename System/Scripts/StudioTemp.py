@@ -144,6 +144,15 @@ def operation(kind, *, notice=print):
 
 
 if __name__ == "__main__":
+    from FilmVoice import InvalidVoice, preflight
+
+    try:
+        for config in (ROOT / "Channels").glob("*/Projects/*/Project.json"):
+            preflight(config.parent)
+    except InvalidVoice as error:
+        sys.exit(f"[Заблокировано] FilmVoice — {error}")
+    except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as error:
+        sys.exit(f"[Ошибка] FilmVoice — {error}")
     with operation("studio" if sys.argv[1] == "studio" else "render"):
         try:
             sys.exit(subprocess.call(["node", ROOT / "node_modules/@remotion/cli/remotion-cli.js", *sys.argv[1:]]))

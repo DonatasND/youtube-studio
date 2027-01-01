@@ -15,6 +15,7 @@ import subprocess
 from CheckExport import BIN, CHECKS, AUDIO, STATUS_RU
 from StudioTemp import StorageBlocked, operation
 from AudioLibrary import project_check
+from FilmVoice import InvalidVoice, preflight
 import sys
 import uuid
 from datetime import datetime
@@ -320,6 +321,10 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False,
     project = safe(project)
     meta = read(project / "Project.json")
     require(meta["id"] == cid, "Неверная композиция")
+    try:
+        preflight(project)
+    except InvalidVoice as error:
+        raise Blocked(str(error)) from error
     if audit is not None:
         audit.extend([str(project), str(PROFILE), "audioLibrary " + str(meta.get("audioLibrary", []))])
     try:

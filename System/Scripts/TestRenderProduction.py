@@ -375,6 +375,92 @@ def failure_checks(folder):
     print("[Успешно] Прерывания, повреждение PNG, блокировка и пограничная громкость")
 
 
+def voice_checks(folder):
+    import FilmVoice as voice
+    import RenderProduction as runner
+    project = folder / "Voice"
+    audio = project / "Audio"
+    audio.mkdir(parents=True)
+    (project / "Scenes").mkdir()
+    timeline = project / "Scenes/Timeline.ts"
+    (project / "Scenes/Audio.tsx").write_text("require('../Audio/FilmVoice.wav')")
+    meta = project / "Project.json"
+    master = audio / "Narration.mp3"
+    target = audio / "FilmVoice.wav"
+    master.write_bytes(b"fixture")
+    (audio / "Alignment.json").write_text(json.dumps(dict(audioHash=digest(master))))
+    config = dict(id="Voice", fps=30, scenes=[dict(durationInFrames=6)],
+                  durationInFrames=6, audio="Audio/Narration.mp3")
+    meta.write_text(json.dumps(config))
+
+    def edit(rows):
+        timeline.write_text("export const speech=" + json.dumps(rows) + ";")
+
+    rows = [[1, 0, 1], [3, 1, 2]]
+    edit(rows)
+    pcm = b"\x01\x02" * 4000
+    with patch.object(voice, "CACHE", folder / "cache"), patch.object(voice, "decode", return_value=pcm) as decode:
+        reject("отсутствие WAV", lambda: runner.run(project, "Voice"), "отсутствует")
+        first = voice.prepare(project, build=True)
+        original = target.read_bytes()
+        require(original[44:] == bytes(3200) + pcm[:3200] + bytes(3200) + pcm[3200:] + bytes(4800),
+                "PCM или паузы")
+        require(voice.prepare(project, build=True) == first and decode.call_count == 1, "Повторная сборка")
+        reject("закрытие без SHA", lambda: voice.prepare(project, approved=True), "filmVoiceSha256")
+        meta.write_text(json.dumps(dict(config, filmVoiceSha256=first)))
+        voice.preflight(project)
+        target.unlink()
+        require(voice.prepare(project, approved=True, build=True) == first, "Восстановление по SHA")
+        pinned = meta.read_bytes()
+        edit([[0, 0, 1], [3, 1, 2]])
+        reject("другая версия", lambda: voice.prepare(project, build=True, replace=True), "SHA-256")
+        require(target.read_bytes() == original and meta.read_bytes() == pinned, "Потеря эталона")
+        edit(rows)
+        meta.write_text(json.dumps(dict(config, filmVoiceSha256="0" * 64)))
+        reject("Studio", lambda: voice.preflight(project), "SHA-256")
+        reject("рендер", lambda: runner.run(project, "Voice"), "SHA-256")
+        target.unlink()
+        reject("неверный SHA", lambda: voice.prepare(project, build=True), "SHA-256")
+        require(not target.exists(), "Опубликован непроверенный WAV")
+        meta.write_text(json.dumps(config))
+        target.write_bytes(original)
+        master.write_bytes(b"changed")
+        reject("мастер", lambda: voice.prepare(project), "Alignment")
+        master.write_bytes(b"fixture")
+        for bad in ([[1, 0, 0]], [[1, 0, 2], [2, 2, 1]], [[0, 0, 1], [2, 2, 1]],
+                    [[0, 0, 2], [3, 1, 2]], [[5, 0, 3]], [[0, 0, 2]]):
+            edit(bad)
+            reject("диапазоны", lambda: voice.prepare(project, build=True, replace=True),
+                   "Шкала" if bad == [[0, 0, 2]] else "Диапазон")
+        edit([[0, 0, 1], [3, 1, 2]])
+        reject("смещение", lambda: voice.prepare(project), "устарела")
+        with patch.object(wave.Wave_write, "writeframesraw", side_effect=KeyboardInterrupt):
+            try:
+                voice.prepare(project, build=True, replace=True)
+            except KeyboardInterrupt:
+                pass
+            else:
+                raise AssertionError("Нет прерывания")
+        require(target.read_bytes() == original and not list(audio.glob("*.tmp")), "Потеря WAV")
+        edit(rows)
+        meta.write_text(json.dumps(dict(config, durationInFrames=7)))
+        reject("длина", lambda: voice.prepare(project), "Длительность")
+        meta.write_text(json.dumps(config))
+        for bad in (original[:-1], original[:6444] + b"x" + original[6445:]):
+            target.write_bytes(bad)
+            reject("порча", lambda: voice.prepare(project), "повреждена")
+            require(voice.prepare(project, build=True, replace=True) == first, "Восстановление")
+        timeline.unlink()
+        try:
+            voice.prepare(project, build=True, replace=True)
+        except FileNotFoundError:
+            pass
+        else:
+            raise AssertionError("Нет обязательной шкалы")
+        require(target.read_bytes() == original and master.read_bytes() == b"fixture", "Сохранность")
+    print("[Успешно] FilmVoice — диапазоны, PCM, тишина, актуальность и безопасная замена")
+
+
 def media(folder):
     silent = folder / "Silent"
     silent.mkdir()
@@ -457,6 +543,7 @@ if __name__ == "__main__":
         storage_checks(folder)
         (folder / "Cases").mkdir()
         failure_checks(folder)
+        voice_checks(folder)
         if sys.argv[1:] != ["--guards"]:
             try:
                 media(folder)
