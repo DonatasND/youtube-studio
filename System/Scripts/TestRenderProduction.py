@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 import wave
+import zlib
+from unittest.mock import patch
 from CheckExport import audio_status
 from array import array
 from pathlib import Path
@@ -28,6 +30,15 @@ def reject(label, operation, reason):
 
 
 def console_checks(folder):
+    log = folder / "progress.log"
+    lines = ["Bundling 100%", "Getting composition", "Rendered 15/30", "Rendered 30/30", "Encoded 30/30"]
+    with redirect_stdout(io.StringIO()) as redirected:
+        code = execute([sys.executable, "-c", f"for s in {lines!r}: print(s); print(s)"],
+                       log, dict(cause=None), True)
+    text = redirected.getvalue()
+    require(code == 0 and text.count("100%") == 3 and text.count("Загрузка композиции") == 1
+            and "15/30" not in text and "\x1b" not in text and "\r" not in text
+            and log.read_text("utf8").splitlines().count("Rendered 15/30") == 2, "Перенаправление прогресса")
     require(progress("Rendered 75/150, time remaining: 5s", 6) ==
             "Кадры  50% · 75/150 · 00:00:06 · осталось ≈ 5с", "Прогресс")
     require("осталось" not in progress("Rendered 1/150, time remaining: 2m", 1)
@@ -91,7 +102,8 @@ def verify(project, result, status):
     export = project / "Export"
     line = (export / "Render.log").read_text("utf8").splitlines()[-1]
     require(result == read(export / "Render.json") == json.loads(line.split(" ", 2)[2])
-            and result["status"] == status and result["exit"] == int(status == "STOP"), "Журналы")
+            and result["status"] == status and result["exit"] ==
+            (130 if result.get("failure") == "ABORTED" else int(status == "STOP")), "Журналы")
 
 
 def guards(folder):
@@ -165,6 +177,112 @@ def audio_fixture(folder):
     return project
 
 
+def simulated_qa(case):
+    # Real parser, events and CLI. Only the codec outputs and measurements are fixtures.
+    import CheckExport as qa
+    track = dict(start_time="0", duration="4")
+    streams = [dict(track, codec_type="video", codec_name="h264", width=640, height=360,
+                    avg_frame_rate="30", r_frame_rate="30", time_base="1/30000"),
+               dict(track, codec_type="audio", codec_name="aac", sample_rate="48000")]
+    meta = dict(format=dict(format_name="mp4"), streams=streams)
+    pts = dict(frames=[dict(pts=i*1000) for i in range(120)])
+
+    def chunk(tag, data):
+        return len(data).to_bytes(4, "big") + tag + data + zlib.crc32(tag+data).to_bytes(4, "big")
+
+    def scan(video, stream, options, inspect):
+        if stream == "v:0":
+            payload = zlib.compress((b"\0" + b"x"*96)*54)
+            png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IDAT", payload[:7])
+                   + chunk(b"IDAT", payload[7:]) + chunk(b"IEND", b""))
+            inspect(io.BytesIO((png[:-1]+b"\0" if case == "crc" else png)*120))
+        else:
+            with (video.parents[1] / "tone.wav").open("rb") as source:
+                inspect(source)
+
+    with patch.object(qa.subprocess, "check_output", side_effect=[json.dumps(meta), json.dumps(pts)]), \
+            patch.object(qa, "scan", scan), patch.object(qa, "loudness", return_value=(-17.01 if case == "edge" else -17.11, -4)):
+        qa.cli()
+
+
+def preparation_checks(folder):
+    import RenderProduction as runner
+    import AudioLibrary
+    project = folder / "Denied"
+    project.mkdir()
+    key = "wide-0123456789abcdef"
+    asset = dict(id=key, path=f"Local/Music/{key}.wav", source="demo", license="pending",
+                 sha256="a"*64, status="unknown")
+    data = dict(assets=[asset], sources={"demo": {"url": "https://example.invalid"}}, licenses={})
+    (project / "Project.json").write_text(json.dumps(dict(id="Denied", audioLibrary=[key])))
+    (project / "index.tsx").write_text(f"require('Library/Audio/{asset['path']}')")
+    with patch.object(runner, "ROOT", folder), patch.object(runner, "project_for", return_value=project), \
+            patch.object(AudioLibrary, "load", return_value=data), patch.object(runner, "execute") as launch, \
+            patch.object(sys, "argv", ["film", "Test/001", "Denied"]), redirect_stdout(io.StringIO()) as output:
+        (folder / "System").mkdir()
+        try:
+            runner.main()
+        except SystemExit as error:
+            require(error.code == 1, "Код отказа")
+        else:
+            raise AssertionError("Нет отказа")
+        launch.assert_not_called()
+    log, = (folder / "System/Temp").glob("RenderPreparation-*.log")
+    details = log.read_text("utf8")
+    text = output.getvalue()
+    for token in (key, asset["sha256"], "https://example.invalid", "Traceback"):
+        require(token in details and token not in text, "Диагностика лицензий")
+    require("Нет подтверждённой лицензии" in text and str(log) in text, "Причина отказа")
+    print("[Успешно] Лицензионная блокировка и журнал подготовки")
+
+
+def failure_checks(folder):
+    project = audio_fixture(folder / "Cases")
+    entry = project / "tone.wav"
+    export = project / "Export"
+
+    def launch(cmd, log, record, render=False):
+        if render and case == "parent":
+            with patch("RenderProduction.progress", side_effect=KeyboardInterrupt):
+                return execute([sys.executable, "-c", "import time; print('frame', flush=True); time.sleep(5)"],
+                               log, record, True)
+        if render and case == "child":
+            return execute([sys.executable, "-c", "import sys; print('test stderr', file=sys.stderr); sys.exit(7)"],
+                           log, record, True)
+        if render and case != "interrupt":
+            Path(cmd[5]).write_bytes(b"fixture")
+            return 0
+        args = (["-c", "import sys; sys.exit(130)"] if render else
+                [__file__, "--fixture", case, *cmd[5:]])
+        return execute([sys.executable, "-B", "-X", "utf8", *args], log, record, render)
+
+    license_text = "game-0123456789abcdef · https://example.invalid · SHA-256 " + "b"*64
+    for case, failure, qa_code in (("child", "ERROR", None), ("parent", "ABORTED", None),
+                                   ("interrupt", "ABORTED", None), ("crc", "ERROR", 1),
+                                   ("level", "STOP", 1), ("edge", None, 0)):
+        verbose = case == "edge"
+        with patch("RenderProduction.execute", launch), patch("RenderProduction.project_check", return_value=license_text), \
+                redirect_stdout(io.StringIO()) as output:
+            try:
+                run(project, "AudioTest", case in ("level", "edge"), entry=entry, verbose=verbose)
+            except (ValueError, KeyboardInterrupt) as exc:
+                require(failure and getattr(exc, "reported", False), case)
+        result = read(export / "Render.json")
+        require(result["licenses"] == license_text and (license_text in output.getvalue()) == verbose
+                and license_text in (export / "Render.log").read_text("utf8"), "Подробность лицензий")
+        require(output.getvalue().count("Есть другие временные каталоги") <= 1, "Повтор уведомления")
+        verify(project, result, "STOP" if failure else "REVIEW")
+        require(result["failure"] == failure and result["qaCode"] == qa_code and
+                result["renderCode"] == {"child": 7, "parent": 1, "interrupt": 130}.get(case, 0), case)
+        if case == "child":
+            require("test stderr" in (export / "Render.log").read_text("utf8"), "Потерян stderr")
+        if case == "crc":
+            require("Ошибка CRC" in output.getvalue(), "Причина PNG")
+        if case in ("level", "edge"):
+            require(result["checks"]["level"]["status"] == (failure or "REVIEW"), case)
+    print("[Успешно] Прерывания, повреждение PNG, блокировка и пограничная громкость")
+
+
 def media(folder):
     silent = folder / "Silent"
     silent.mkdir()
@@ -223,6 +341,11 @@ registerRoot(()=> <Composition id="AudioTest" component={Film} width={640} heigh
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--fixture"]:
+        case = sys.argv[2]
+        del sys.argv[1:3]
+        simulated_qa(case)
+        sys.exit(0)
     for level, expected in [(-17.11, "STOP"), (-17.1, "REVIEW"), (-17.01, "REVIEW"),
                             (-17, "PASS"), (-16, "PASS"), (-15, "PASS"), (-14.99, "REVIEW"),
                             (-14.9, "REVIEW"), (-14.89, "STOP"), (math.nan, "STOP")]:
@@ -238,6 +361,9 @@ if __name__ == "__main__":
         guards(folder)
         print("[Успешно] Защита проекта, путей, параллельного запуска и мастера")
         repeat_failure(folder)
+        preparation_checks(folder)
+        (folder / "Cases").mkdir()
+        failure_checks(folder)
         if sys.argv[1:] != ["--guards"]:
             try:
                 media(folder)

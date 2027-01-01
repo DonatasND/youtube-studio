@@ -154,10 +154,22 @@ def qa_event(record, data):
             check.update(status=status, value=value)
 
 
+def temp_notice(record, line, *, flush=True):
+    notices = record.setdefault("tempNotices", [])
+    if line in notices:
+        return
+    notices.append(line)
+    if record.get("verbose"):
+        print(line, flush=flush)
+    elif len(notices) == 1:
+        show("WARNING", "Есть другие временные каталоги. Оставлены без изменений, подробности в журнале.")
+
+
 def execute(cmd, log, record, render=False):
     started = time.monotonic()
     last = -1
     tty = sys.stdout.isatty()
+    milestones = set()
     with log.open("a", encoding="utf-8") as out:
         print(now(), *cmd, file=out, flush=True)
         with subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -167,10 +179,18 @@ def execute(cmd, log, record, render=False):
                 for line in child.stdout:
                     out.write(line)
                     out.flush()
-                    if render:
+                    if line.startswith(("[Предупреждение] Параллельная операция или остаток,",
+                                        "[Предупреждение] Возможная прежняя сборка,")):
+                        temp_notice(record, line.rstrip())
+                    elif render:
                         elapsed = time.monotonic() - started
                         message = progress(line, elapsed)
-                        if message and ("100%" in message or (tty and (elapsed-last >= 0.25 or last < 0))):
+                        milestone = message.split()[0] if message else None
+                        complete = message and ("100%" in message or message.startswith("Загрузка композиции"))
+                        if message and ((complete and milestone not in milestones) or
+                                        (tty and not complete and (elapsed-last >= 0.25 or last < 0))):
+                            if complete:
+                                milestones.add(milestone)
                             last = elapsed
                             if tty:
                                 width = shutil.get_terminal_size().columns - 1
@@ -179,18 +199,25 @@ def execute(cmd, log, record, render=False):
                                 print(message, flush=True)
                         if not record["cause"] and (error := re.search(r"\bError: ([^\x1b]+)", line)):
                             record["cause"] = "Причина из журнала — " + error[1].strip()[:180]
+                        if re.match(r"^(?:\[warning\]|warning:|\[Предупреждение\])", line, re.I):
+                            show("WARNING", line.strip())
                     elif line.startswith("[Предупреждение]"):
                         print(line.rstrip(), flush=True)
                     elif line.startswith("QA_EVENT "):
                         qa_event(record, json.loads(line[9:]))
-                    elif line.strip() in ("QA PASS", "QA REVIEW"):
+                    elif line.strip() in ("QA PASS", "QA REVIEW", "QA STOP"):
                         record["result"] = line.split()[1]
-                    elif line.startswith("ValueError: "):
-                        record["cause"] = line[12:].strip()
-                return child.wait()
+                    elif match := re.match(r"[\w.]+(?:Error|\.error): (.+)", line):
+                        record["cause"] = match[1][:300]
+                code = child.wait()
+                record["renderCode" if render else "qaCode"] = code
+                if code in (130, 0xC000013A, -1073741510):
+                    raise KeyboardInterrupt
+                return code
             except BaseException:
                 if child.poll() is None:
                     child.kill()
+                record["renderCode" if render else "qaCode"] = child.wait()
                 raise
             finally:
                 if tty and render and last >= 0:
@@ -222,6 +249,7 @@ def summary(record, state, log, diagnostic, verbose=False):
         seconds = float(duration.split()[0])
         params.append(clock(round(seconds)) if math.isfinite(seconds) and seconds >= 1 else duration)
     params.extend(checks[k]["value"] for k in ("size", "fps") if checks[k].get("value"))
+    params.extend(checks[k]["value"] for k in ("level", "peak") if checks[k].get("value"))
     if record["bytes"] is not None:
         size = record["bytes"] / 1048576
         params.append(f"{size:.1f} МиБ" if size >= 1 else f"{record['bytes']/1024:.1f} КиБ")
@@ -246,22 +274,27 @@ def summary(record, state, log, diagnostic, verbose=False):
     if times:
         print("\n" + " · ".join(times))
     errors = sum(c["status"] == "STOP" for c in checks.values())
-    print("Ошибок:", max(errors, int(status == "STOP")), " Предупреждений:", len(record["warnings"]))
-    for item in record["warnings"]:
-        show("WARNING", CHECKS[item["key"]] + " — " + item["value"])
-    titles = {"PASS": "Технический контроль пройден", "REVIEW": "Разберите предупреждения и зафиксируйте решение",
+    print("Ошибок:", max(errors, int(status == "STOP" and record.get("failure") != "ABORTED")),
+          " Предупреждений QA:", len(record["warnings"]))
+    for key in dict.fromkeys(item["key"] for item in record["warnings"]):
+        items = [item["value"] for item in record["warnings"] if item["key"] == key]
+        if not verbose and len(items) > 1 and key in ("BLACK", "STATIC", "SILENCE"):
+            show("WARNING", f"{CHECKS[key]} — интервалов {len(items)}, см. Render.json")
+        else:
+            for value in items:
+                show("WARNING", CHECKS[key] + " — " + value)
+    titles = {"PASS": "Технический контроль пройден", "REVIEW": "До публикации разберите предупреждения и зафиксируйте решение",
               "STOP": "Файл не допущен к публикации"}
     show(status, "ИТОГ — " + titles[status])
     if status == "STOP":
-        print(record["stage"], "—", record["error"])
+        show(record.get("failure") or "STOP", record["stage"] + " — " + record["error"])
         print("Файл без допуска" if record["bytes"] is not None else "Файл отсутствует", record["path"])
-    elif status == "REVIEW" or verbose:
+    else:
         print("Сохранён", record["path"])
-    elif not diagnostic:
-        print("Фильм и журналы сохранены в Export.")
-    if status != "PASS" or verbose:
-        print("Журналы", state, log, sep="\n")
-        print("Код завершения:", record["exit"])
+    print("Журналы", state, log, sep="\n")
+    if verbose:
+        print("Коды процессов · рендер", record.get("renderCode"), "· QA", record.get("qaCode"))
+    print("Код завершения:", record["exit"])
     if diagnostic:
         print("Тестовый режим · файлы выпуска не затронуты.")
     elif status == "STOP":
@@ -270,16 +303,24 @@ def summary(record, state, log, diagnostic, verbose=False):
         print("Сообщите производственному агенту о завершении для проверки перед приёмкой.")
 
 
-def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False):
+def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False, audit=None):
     started = time.monotonic()
     diagnostic = project.is_relative_to(ROOT / "System/Temp")
-    print("\nYOUTUBE STUDIO —", "Тест" if diagnostic else project.parents[1].name, "·", project.name, flush=True)
+    print("\n[1/3] Подготовка ·", "Тест" if diagnostic else project.parents[1].name, "·", project.name, "·", cid, flush=True)
     project = safe(project)
     meta = read(project / "Project.json")
     require(meta["id"] == cid, "Неверная композиция")
-    license_result = project_check(project, meta)
-    if license_result:
+    if audit is not None:
+        audit.extend([str(project), str(PROFILE), "audioLibrary " + str(meta.get("audioLibrary", []))])
+    try:
+        license_result = project_check(project, meta, audit=audit)
+    except Exception:
+        show("STOP", "Библиотека звука — допуск не подтверждён")
+        raise
+    if verbose and license_result:
         print(license_result, flush=True)
+    else:
+        show("PASS" if license_result else "N/A", "Библиотека звука")
     frames = sum(s["durationInFrames"] for s in meta["scenes"])
     require(frames == meta.get("durationInFrames", frames) and frames > 0 and meta["fps"] > 0,
             "Неверная длительность")
@@ -316,11 +357,14 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False)
             require(not video.exists(), "Занято имя временного файла")
             record = dict(identity=identity, token=token, render="RUNNING", renderStart=now(), renderCode=None)
         record.update(mode="qa" if qa_only else "film", started=now(), end=None, path=str(video),
-                      qa="PENDING", qaCode=None, error=None, exit=None,
+                      qa="PENDING", qaCode=None, error=None, failure=None, exit=None,
                       status="RUNNING", stage="Рендер", current=None, result=None, cause=None,
-                      warnings=[], checks={k: {"status": "NOT RUN"} for k in CHECKS},
+                      warnings=[], tempNotices=[], verbose=verbose, licenses=license_result,
+                      checks={k: {"status": "NOT RUN"} for k in CHECKS},
                       times={"Рендер": None, "Export QA": None}, reused=ready, bytes=None)
-        show("PASS", "[1/3] Подготовка")
+        with log.open("a", encoding="utf-8") as out:
+            print(now(), sys.argv, project, cid, PROFILE, license_result, sep="\n", file=out)
+        show("PASS", "Исходники проверены")
         if verbose:
             print("Журнал:", log, flush=True)
 
@@ -338,7 +382,7 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False)
                     elif audio == "none" and key in AUDIO:
                         check["status"] = "N/A"
             record["times"]["Всего"] = time.monotonic() - started
-            save(status=status, end=now(), exit=int(status == "STOP"),
+            save(status=status, end=now(), exit=130 if record["failure"] == "ABORTED" else int(status == "STOP"),
                  bytes=video.stat().st_size if video.is_file() else None, **fields)
             with log.open("a", encoding="utf-8") as out:
                 print(now(), status, json.dumps(record, ensure_ascii=False), file=out)
@@ -352,8 +396,13 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False)
             if ready:
                 show("N/A", "[2/3] Без рендера — повторный QA сохранённого файла")
             else:
-                print("[2/3] Финальный рендер…", end="\r" if sys.stdout.isatty() else "\n", flush=True)
-                with operation("render"):
+                print("[2/3] Финальный рендер…", flush=True)
+                def notice(line, **kwargs):
+                    with log.open("a", encoding="utf-8") as out:
+                        print(line, file=out)
+                    temp_notice(record, line, **kwargs)
+
+                with operation("render", notice=notice):
                     code = execute(["node", CLI, "render", entry, cid, video, *PROFILE], log, record, True)
                 record["times"]["Рендер"] = time.monotonic() - stage_start
                 save(renderCode=code, renderEnd=now())
@@ -362,7 +411,7 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False)
                 require(fingerprint(project, entry) == identity["inputHash"], "Исходники изменились")
                 save(render="OK", sha256=digest(video))
                 show("PASS", "[2/3] Финальный рендер")
-            print("[3/3] Export QA…", end="\r" if sys.stdout.isatty() else "\n", flush=True)
+            print("[3/3] Export QA…", flush=True)
             record["stage"] = "Export QA"
             stage_start = time.monotonic()
             qa = [sys.executable, "-B", "-X", "utf8", Path(__file__).with_name("CheckExport.py"),
@@ -375,8 +424,11 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False)
             save(qaCode=code)
             require(code == 0 and record["result"] in ("PASS", "REVIEW"),
                     f"Ошибка QA, код {code}. " + (record["cause"] or "Проверка не завершена"))
-            require(all(c["status"] in ("PASS", "N/A", "REVIEW") for c in record["checks"].values()),
+            require(all(c["status"] in (("N/A",) if audio == "none" and k in AUDIO else ("PASS", "REVIEW"))
+                        for k, c in record["checks"].items()) and record["current"] is None,
                     "Неполные результаты QA")
+            review = bool(record["warnings"]) or any(c["status"] == "REVIEW" for c in record["checks"].values())
+            require(review == (record["result"] == "REVIEW"), "Противоречивый итог QA")
             require(digest(video) == record["sha256"] and fingerprint(project, entry) == identity["inputHash"],
                     "Результат или исходники изменились во время QA")
             if video != final:
@@ -389,32 +441,55 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False)
         except (Exception, KeyboardInterrupt) as exc:
             with log.open("a", encoding="utf-8") as out:
                 traceback.print_exc(file=out)
+            failure = ("ABORTED" if isinstance(exc, KeyboardInterrupt) else
+                       "STOP" if record["result"] == "STOP" else "ERROR")
+            record["failure"] = failure
             if record["render"] != "OK":
-                record.update(render="FAILED", renderEnd=now())
+                record.update(render=failure, renderEnd=now(), qa="NOT RUN")
                 show("STOP", "[2/3] Финальный рендер")
                 show("NOT RUN", "[3/3] Export QA")
             else:
-                record.update(qa="FAILED")
+                record.update(qa=failure)
             if record["times"][record["stage"]] is None:
                 record["times"][record["stage"]] = time.monotonic() - stage_start
-            finish("STOP", error=str(exc) or "Прервано")
+            finish("STOP", error="Прервано" if failure == "ABORTED" else str(exc) or type(exc).__name__)
             exc.reported = True
             raise
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", help="Channel/NNN")
     parser.add_argument("id", help="Composition ID")
     parser.add_argument("--qa", action="store_true", help="Только проверка сохранённого рендера")
     parser.add_argument("--verbose", action="store_true", help="Показать отдельные проверки и пути журналов")
     args = parser.parse_args()
+    audit = [now(), subprocess.list2cmdline([sys.executable, *sys.argv])]
     try:
-        run(project_for(args.project, args.id), args.id, args.qa, verbose=args.verbose)
+        run(project_for(args.project, args.id), args.id, args.qa, verbose=args.verbose, audit=audit)
     except (Exception, KeyboardInterrupt) as error:
+        code = 130 if isinstance(error, KeyboardInterrupt) else 1
         if not getattr(error, "reported", False):
-            show("STOP", f"[1/3] Подготовка — {error or 'Прервано'}")
-            show("NOT RUN", "[2/3] Рендер и [3/3] Export QA. Код завершения 1.")
-            print("При отказе до запуска прежние журналы не обновляются.")
+            details = "\n".join([*audit, traceback.format_exc(), f"exit={code}"])
+            reason = str(error) or type(error).__name__
+            if not args.verbose:
+                reason = re.sub(r"\b[\w-]+-[0-9a-f]{16,}\b|https?://\S+|\b[0-9a-f]{64}\b", "…", reason)
+            show("ABORTED" if code == 130 else "STOP", f"[1/3] Подготовка — {reason}")
+            show("NOT RUN", f"[2/3] Рендер и [3/3] Export QA. Код завершения {code}.")
+            try:
+                folder = safe(ROOT / "System/Temp")
+                folder.mkdir(exist_ok=True)
+                path = folder / f"RenderPreparation-{uuid.uuid4()}.log"
+                with path.open("x", encoding="utf-8") as out:
+                    out.write(details)
+                print("Журнал подготовки", path)
+                if args.verbose:
+                    print(details)
+            except (OSError, ValueError) as fault:
+                print("Ошибка записи журнала", fault, details, file=sys.stderr)
             print("Фильм не подтверждён. Сохраните файлы и сообщите агенту о причине остановки.")
-        sys.exit(1)
+        sys.exit(code)
+
+
+if __name__ == "__main__":
+    main()

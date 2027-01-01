@@ -5,6 +5,8 @@ import json
 import math
 import re
 import subprocess
+import sys
+import traceback
 import wave
 import zlib
 from fractions import Fraction
@@ -32,17 +34,21 @@ CHECKS = {
 AUDIO = ("codec", "rate", "sync", "pcm", "SILENCE", "level", "peak")
 
 
+class MaterialError(ValueError):
+    """Confirmed profile violation, distinct from an incomplete inspection."""
+
+
 def scan(video, stream, options, inspect):
     command = [BIN / "ffmpeg.exe", "-v", "error", "-xerror", "-i", video,
                "-map", stream, *options, "-"]
     with subprocess.Popen(command, stdout=subprocess.PIPE) as process:
         try:
             inspect(process.stdout)
-        except Exception:
+        except BaseException:
             process.kill()
             raise
-        if process.wait():
-            raise ValueError(f"Ошибка декодирования {stream}")
+        if code := process.wait():
+            raise RuntimeError(f"Ошибка декодирования {stream}, код FFmpeg {code}")
 
 
 def check_pts(video, frames, fps, tick):
@@ -52,12 +58,12 @@ def check_pts(video, frames, fps, tick):
                                    "-of", "json", video])
     rows = json.loads(raw)["frames"]
     if len(rows) != frames:
-        raise ValueError(f"PTS: {len(rows)} кадров вместо {frames}")
+        raise MaterialError(f"PTS: {len(rows)} кадров вместо {frames}")
     prev = None
     for i, row in enumerate(rows):
         stamp = row.get("pts", row.get("best_effort_timestamp"))
         if stamp is None or (prev is not None and stamp <= prev) or abs(stamp*tick-i/fps) > tick:
-            raise ValueError(f"PTS: кадр {i}, отметка {stamp}, шаг {tick}")
+            raise MaterialError(f"PTS: кадр {i}, отметка {stamp}, шаг {tick}")
         prev = stamp
 
 
@@ -65,7 +71,10 @@ def check_pts(video, frames, fps, tick):
 def loudness(video):
     result = subprocess.run([BIN / "ffmpeg.exe", "-hide_banner", "-nostats", "-xerror", "-i", video,
                              "-map", "0:a:0", "-af", "loudnorm=I=-16:TP=-1.5:print_format=json",
-                             "-f", "null", "-"], stderr=subprocess.PIPE, check=True)
+                             "-f", "null", "-"], stderr=subprocess.PIPE)
+    if result.returncode:
+        sys.stderr.buffer.write(result.stderr)
+        result.check_returncode()
     match = re.search(rb'\{[^{}]*"input_i"[^{}]*\}', result.stderr)
     if not match:
         raise ValueError("Нет измерений громкости AAC")
@@ -127,7 +136,7 @@ def main():
     check("Аудио", [s["codec_name"] for s in sound], [] if args.audio == "none" else ["aac"],
           "codec" if sound and args.audio == "aac" else None)
     if not any(s["codec_type"] == "video" for s in streams):
-        raise ValueError("Нет видео")
+        raise MaterialError("Нет видео")
     v = next(s for s in streams if s["codec_type"] == "video")
     event("size")
     before = len(errors)
@@ -283,13 +292,25 @@ def main():
             kind, _, detail = item.partition(" ")
             print(f'[{STATUS_RU["WARNING"]}]', CHECKS.get(kind, kind), detail)
     if errors:
-        raise ValueError(" / ".join(errors))
+        raise MaterialError(" / ".join(errors))
     result = "REVIEW" if warnings else "PASS"
     print("QA", result if args.events else STATUS_RU[result])
     print("Сверьте изображение, паузы и звук с планом.")
 
 
-if __name__ == "__main__":
+def cli():
     from StudioTemp import operation
-    with operation("qa"):
-        main()
+    try:
+        with operation("qa"):
+            main()
+    except MaterialError:
+        if "--events" in sys.argv:
+            print("QA STOP", flush=True)
+        raise
+    except KeyboardInterrupt:
+        traceback.print_exc()
+        sys.exit(130)
+
+
+if __name__ == "__main__":
+    cli()

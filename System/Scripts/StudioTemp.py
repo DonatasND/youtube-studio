@@ -104,7 +104,7 @@ def raise_error(error):
 
 
 @contextmanager
-def operation(kind):
+def operation(kind, *, notice=print):
     if kind not in ("render", "studio", "qa"):
         raise ValueError("Неизвестная операция")
     if BASE.resolve() != BASE:
@@ -112,11 +112,12 @@ def operation(kind):
     space(shutil.disk_usage(ROOT).free, kind != "qa")
     BASE.mkdir(parents=True, exist_ok=True)
     for other in BASE.iterdir():
-        warn(f"Параллельная операция или остаток, оставлено без изменений — {other}")
+        # Windows PowerShell 5.1 turns native stderr into ErrorRecord under 2>&1.
+        notice(f"[Предупреждение] Параллельная операция или остаток, оставлено без изменений — {other}", flush=True)
     if kind != "qa":
         for name in ("remotion-webpack-bundle-*", "react-motion-render*"):
             for other in BASE.parent.glob(name):
-                warn(f"Возможная прежняя сборка, оставлена без изменений — {other}")
+                notice(f"[Предупреждение] Возможная прежняя сборка, оставлена без изменений — {other}", flush=True)
     job = process_group()
     folder = BASE / (kind + "-" + uuid.uuid4().hex)
     folder.mkdir()

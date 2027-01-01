@@ -83,7 +83,7 @@ def credits(data, ids):
     return '\n'.join(['Библиотека звука — Успешно', *lines])
 
 
-def project_check(project, meta, report=True):
+def project_check(project, meta, report=True, *, audit=None):
     # Only literal project-local references are supported. No runtime path construction.
     declared = meta.get('audioLibrary', [])
     if not isinstance(declared, list) or not all(isinstance(k, str) for k in declared):
@@ -116,9 +116,17 @@ def project_check(project, meta, report=True):
     if not refs and not declared:
         return ''
     by_path = {a['path']: a['id'] for a in data['assets']}
+    if audit is not None:
+        audit.append(f"Пути Library/Audio — {sorted(refs)}")
+        for a in data['assets']:
+            if a['id'] in declared or a['path'] in refs:
+                url = data['sources'].get(a.get('source'), {}).get('url')
+                audit.append(f"{a['id']} · {a.get('license')} · {url} · SHA-256 {a.get('sha256')}")
     if not refs.issubset(by_path) or sorted(declared) != sorted(by_path[r] for r in refs):
         raise ValueError('Сверьте пути Library/Audio и audioLibrary в Project.json')
     result = credits(data, declared)
+    if audit is not None:
+        audit.append(result)
     if report and result not in (project / 'Report.md').read_text('utf-8-sig'):
         raise ValueError('Обновите в Report.md результат команды AudioLibrary.py check')
     return result
