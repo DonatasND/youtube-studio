@@ -20,22 +20,22 @@ SCRATCH = re.compile(
     r"|remotion-(?:v[\d.]+-assets|large-audio-mixing)[a-z0-9]{10}")
 
 
-def warn(message):
-    print("[Предупреждение]", message, file=sys.stderr, flush=True)
+class StorageBlocked(OSError):
+    """Explicit safety refusal, distinct from an unexpected I/O failure."""
 
 
-def space(free, bundling):
+def space(free, bundling, *, notice=print):
     if not free:
-        raise OSError("Заблокировано — на диске студии нет свободного места")
+        raise StorageBlocked("на диске студии нет свободного места")
     if bundling and free < BUNDLE:
-        warn(f"Свободно {free/2**30:.2f} ГиБ, меньше сборки SevenMinutes ({BUNDLE/2**30:.2f} ГиБ). Видео и кеш требуют дополнительного места.")
+        notice(f"[Предупреждение] Свободно {free/2**30:.2f} ГиБ, меньше сборки SevenMinutes ({BUNDLE/2**30:.2f} ГиБ). Видео и кеш требуют дополнительного места.")
 
 
 kernel = ct.WinDLL("kernel32", use_last_error=True)
 kernel.CreateJobObjectW.restype = ct.c_void_p
 
 
-def process_group():
+def process_group(*, notice=print):
     # Attach before spawning anything. Descendants inherit membership even
     # when their immediate parent exits. Never kill a job on handle close.
     job = ct.c_void_p(kernel.CreateJobObjectW(None, None))
@@ -43,7 +43,7 @@ def process_group():
         return job
     if job:
         kernel.CloseHandle(job)
-    warn("Не удалось изолировать дерево процессов. Автоочистка отключена.")
+    notice("[Предупреждение] Не удалось изолировать дерево процессов. Автоочистка отключена.")
     return None
 
 
@@ -63,12 +63,12 @@ def linked(path):
     return bool(path.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def cleanup(folder, identity, token, job):
+def cleanup(folder, identity, token, job, *, notice=print):
     marker = folder / "owner"
     if (not alone(job) or folder.parent != BASE or folder.resolve() != folder
             or not os.path.samestat(identity, folder.stat()) or linked(marker)
             or marker.read_text("ascii") != token):
-        warn(f"Процессы активны или принадлежность не подтверждена. Сохранено {folder}")
+        notice(f"[Предупреждение] Процессы активны или принадлежность не подтверждена. Сохранено {folder}")
         return
     unknown = False
     for item in list(folder.iterdir()):
@@ -93,7 +93,7 @@ def cleanup(folder, identity, token, job):
         else:
             shutil.rmtree(item)
     if unknown:
-        warn(f"Неопознанные или защищённые данные сохранены в {folder}")
+        notice(f"[Предупреждение] Неопознанные или защищённые данные сохранены в {folder}")
         return
     marker.unlink()
     folder.rmdir()
@@ -108,8 +108,8 @@ def operation(kind, *, notice=print):
     if kind not in ("render", "studio", "qa"):
         raise ValueError("Неизвестная операция")
     if BASE.resolve() != BASE:
-        raise OSError("Заблокировано — временный путь перенаправлен")
-    space(shutil.disk_usage(ROOT).free, kind != "qa")
+        raise StorageBlocked("временный путь перенаправлен")
+    space(shutil.disk_usage(ROOT).free, kind != "qa", notice=notice)
     BASE.mkdir(parents=True, exist_ok=True)
     for other in BASE.iterdir():
         # Windows PowerShell 5.1 turns native stderr into ErrorRecord under 2>&1.
@@ -118,7 +118,7 @@ def operation(kind, *, notice=print):
         for name in ("remotion-webpack-bundle-*", "react-motion-render*"):
             for other in BASE.parent.glob(name):
                 notice(f"[Предупреждение] Возможная прежняя сборка, оставлена без изменений — {other}", flush=True)
-    job = process_group()
+    job = process_group(notice=notice)
     folder = BASE / (kind + "-" + uuid.uuid4().hex)
     folder.mkdir()
     identity = folder.stat()
@@ -135,9 +135,9 @@ def operation(kind, *, notice=print):
             else:
                 os.environ[key] = value
         try:
-            cleanup(folder, identity, token, job)
+            cleanup(folder, identity, token, job, notice=notice)
         except (OSError, UnicodeError) as error:
-            warn(f"Очистка не завершена — {folder} ({error})")
+            notice(f"[Предупреждение] Очистка не завершена — {folder} ({error})")
         finally:
             if job:
                 kernel.CloseHandle(job)

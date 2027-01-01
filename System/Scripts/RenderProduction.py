@@ -1,5 +1,7 @@
 """Local Windows render and repeatable Export QA. Run from the studio root."""
 import argparse
+import errno
+from contextlib import ExitStack
 import hashlib
 import json
 import math
@@ -10,8 +12,8 @@ import shutil
 import time
 import traceback
 import subprocess
-from CheckExport import CHECKS, AUDIO, STATUS_RU
-from StudioTemp import operation
+from CheckExport import BIN, CHECKS, AUDIO, STATUS_RU
+from StudioTemp import StorageBlocked, operation
 from AudioLibrary import project_check
 import sys
 import uuid
@@ -25,9 +27,18 @@ PROFILE = ["--scale=1", "--crf=18", "--concurrency=2", "--x264-preset=fast",
            "--codec=h264", "--audio-codec=aac", "--hardware-acceleration=disable"]
 
 
+class Blocked(ValueError):
+    """An explicit validation or safety decision."""
+
+
+class FilmParser(argparse.ArgumentParser):
+    def error(self, message):
+        raise Blocked(message)
+
+
 def require(ok, message):
     if not ok:
-        raise ValueError(message)
+        raise Blocked(message)
 
 
 def digest(path):
@@ -159,9 +170,11 @@ def temp_notice(record, line, *, flush=True):
     if line in notices:
         return
     notices.append(line)
-    if record.get("verbose"):
+    routine = ("[Предупреждение] Параллельная операция или остаток,",
+               "[Предупреждение] Возможная прежняя сборка,")
+    if record.get("verbose") or not line.startswith(routine):
         print(line, flush=flush)
-    elif len(notices) == 1:
+    elif not any(item.startswith(routine) for item in notices[:-1]):
         show("WARNING", "Есть другие временные каталоги. Оставлены без изменений, подробности в журнале.")
 
 
@@ -179,8 +192,7 @@ def execute(cmd, log, record, render=False):
                 for line in child.stdout:
                     out.write(line)
                     out.flush()
-                    if line.startswith(("[Предупреждение] Параллельная операция или остаток,",
-                                        "[Предупреждение] Возможная прежняя сборка,")):
+                    if not render and line.startswith("[Предупреждение]"):
                         temp_notice(record, line.rstrip())
                     elif render:
                         elapsed = time.monotonic() - started
@@ -201,8 +213,6 @@ def execute(cmd, log, record, render=False):
                             record["cause"] = "Причина из журнала — " + error[1].strip()[:180]
                         if re.match(r"^(?:\[warning\]|warning:|\[Предупреждение\])", line, re.I):
                             show("WARNING", line.strip())
-                    elif line.startswith("[Предупреждение]"):
-                        print(line.rstrip(), flush=True)
                     elif line.startswith("QA_EVENT "):
                         qa_event(record, json.loads(line[9:]))
                     elif line.strip() in ("QA PASS", "QA REVIEW", "QA STOP"):
@@ -314,9 +324,10 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False,
         audit.extend([str(project), str(PROFILE), "audioLibrary " + str(meta.get("audioLibrary", []))])
     try:
         license_result = project_check(project, meta, audit=audit)
-    except Exception:
-        show("STOP", "Библиотека звука — допуск не подтверждён")
+    except (UnicodeError, json.JSONDecodeError):
         raise
+    except ValueError as exc:
+        raise Blocked(f"Библиотека звука — {exc}") from exc
     if verbose and license_result:
         print(license_result, flush=True)
     else:
@@ -333,12 +344,14 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False,
     final = safe(export / "Production.mp4")
     state = safe(export / "Render.json")
     log = safe(export / "Render.log")
-    with safe(export / "Render.lock").open("a+b") as lock:
+    with safe(export / "Render.lock").open("a+b") as lock, ExitStack() as scratch:
         lock.seek(0)
         try:
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         except OSError as exc:
-            raise ValueError("Экспорт занят или недоступен. Проверьте другой запуск") from exc
+            if exc.errno not in (errno.EACCES, errno.EDEADLK, errno.EAGAIN):
+                raise
+            raise Blocked("Экспорт занят или недоступен. Проверьте другой запуск") from exc
         identity = dict(project=str(project), composition=cid, inputHash=fingerprint(project, entry),
                         profile=PROFILE, audio=audio, width=meta["width"], height=meta["height"],
                         fps=meta["fps"], frames=frames)
@@ -362,12 +375,26 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False,
                       warnings=[], tempNotices=[], verbose=verbose, licenses=license_result,
                       checks={k: {"status": "NOT RUN"} for k in CHECKS},
                       times={"Рендер": None, "Export QA": None}, reused=ready, bytes=None)
-        with log.open("a", encoding="utf-8") as out:
-            print(now(), sys.argv, project, cid, PROFILE, license_result, sep="\n", file=out)
-        show("PASS", "Исходники проверены")
-        if verbose:
-            print("Журнал:", log, flush=True)
+        # Enter before changing export journals. Buffer notices for an early refusal.
+        logging_started = False
 
+        def notice(line, **kwargs):
+            if line in record["tempNotices"]:
+                return
+            if logging_started:
+                with log.open("a", encoding="utf-8") as out:
+                    print(line, file=out)
+            elif audit is not None:
+                audit.append(line)
+            temp_notice(record, line, **kwargs)
+
+        if not ready:
+            if not CLI.is_file() or not shutil.which("node"):
+                raise FileNotFoundError("Не найден Node.js или Remotion CLI")
+            scratch.enter_context(operation("render", notice=notice))
+        for tool in ("ffmpeg.exe", "ffprobe.exe"):
+            if not (BIN / tool).is_file():
+                raise FileNotFoundError(str(BIN / tool))
         def save(**fields):
             record.update(fields)
             tmp = safe(export / ("state-" + str(uuid.uuid4()) + ".tmp"))
@@ -390,19 +417,21 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False,
                 show(status, "[3/3] Export QA")
             summary(record, state, log, diagnostic, verbose)
 
+        with log.open("a", encoding="utf-8") as out:
+            print(now(), sys.argv, project, cid, PROFILE, license_result,
+                  *record["tempNotices"], sep="\n", file=out)
         save()
+        logging_started = True
         stage_start = time.monotonic()
         try:
+            show("PASS", "Исходники проверены")
+            if verbose:
+                print("Журнал:", log, flush=True)
             if ready:
                 show("N/A", "[2/3] Без рендера — повторный QA сохранённого файла")
             else:
                 print("[2/3] Финальный рендер…", flush=True)
-                def notice(line, **kwargs):
-                    with log.open("a", encoding="utf-8") as out:
-                        print(line, file=out)
-                    temp_notice(record, line, **kwargs)
-
-                with operation("render", notice=notice):
+                with scratch.pop_all():
                     code = execute(["node", CLI, "render", entry, cid, video, *PROFILE], log, record, True)
                 record["times"]["Рендер"] = time.monotonic() - stage_start
                 save(renderCode=code, renderEnd=now())
@@ -458,23 +487,26 @@ def run(project, cid, qa_only=False, *, entry=ENTRY, audio="aac", verbose=False,
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = FilmParser(description=__doc__)
     parser.add_argument("project", help="Channel/NNN")
     parser.add_argument("id", help="Composition ID")
     parser.add_argument("--qa", action="store_true", help="Только проверка сохранённого рендера")
     parser.add_argument("--verbose", action="store_true", help="Показать отдельные проверки и пути журналов")
-    args = parser.parse_args()
     audit = [now(), subprocess.list2cmdline([sys.executable, *sys.argv])]
     try:
+        args = parser.parse_args()
         run(project_for(args.project, args.id), args.id, args.qa, verbose=args.verbose, audit=audit)
     except (Exception, KeyboardInterrupt) as error:
         code = 130 if isinstance(error, KeyboardInterrupt) else 1
         if not getattr(error, "reported", False):
-            details = "\n".join([*audit, traceback.format_exc(), f"exit={code}"])
+            failure = ("ABORTED" if code == 130 else
+                       "STOP" if isinstance(error, (Blocked, StorageBlocked)) else "ERROR")
+            details = "\n".join([*audit, f"stage=Подготовка failure={failure}", traceback.format_exc(), f"exit={code}"])
+            verbose = "--verbose" in sys.argv[1:]
             reason = str(error) or type(error).__name__
-            if not args.verbose:
+            if not verbose:
                 reason = re.sub(r"\b[\w-]+-[0-9a-f]{16,}\b|https?://\S+|\b[0-9a-f]{64}\b", "…", reason)
-            show("ABORTED" if code == 130 else "STOP", f"[1/3] Подготовка — {reason}")
+            show(failure, f"[1/3] Подготовка — {reason}")
             show("NOT RUN", f"[2/3] Рендер и [3/3] Export QA. Код завершения {code}.")
             try:
                 folder = safe(ROOT / "System/Temp")
@@ -483,8 +515,8 @@ def main():
                 with path.open("x", encoding="utf-8") as out:
                     out.write(details)
                 print("Журнал подготовки", path)
-                if args.verbose:
-                    print(details)
+                if verbose:
+                    print("\n".join(line for line in details.splitlines() if not line.startswith("[Предупреждение]")))
             except (OSError, ValueError) as fault:
                 print("Ошибка записи журнала", fault, details, file=sys.stderr)
             print("Фильм не подтверждён. Сохраните файлы и сообщите агенту о причине остановки.")

@@ -1,7 +1,7 @@
 """Short local tests. No production output paths and no network services."""
 import io
 import json
-from contextlib import redirect_stdout
+from contextlib import redirect_stdout, redirect_stderr
 import math
 import msvcrt
 import shutil
@@ -233,7 +233,99 @@ def preparation_checks(folder):
     for token in (key, asset["sha256"], "https://example.invalid", "Traceback"):
         require(token in details and token not in text, "Диагностика лицензий")
     require("Нет подтверждённой лицензии" in text and str(log) in text, "Причина отказа")
+    require("failure=STOP" in details and "[Заблокировано]" in text, "Категория лицензии")
+    export = project / "Export"
+    export.mkdir()
+    protected = [export / name for name in ("Production.mp4", "Render.log", "Render.json")]
+    for item in protected:
+        item.write_bytes(b"protected")
+    logs = folder / "System/Temp"
+    for fault, status, label, code in (
+            (runner.Blocked("guard"), "STOP", "Заблокировано", 1),
+            (PermissionError("access"), "ERROR", "Ошибка", 1),
+            (KeyboardInterrupt(), "ABORTED", "Прервано", 130)):
+        before = set(logs.glob("*.log"))
+        with patch.object(runner, "ROOT", folder), patch.object(runner, "project_for", return_value=project), \
+                patch.object(runner, "project_check", side_effect=fault), redirect_stdout(io.StringIO()) as output, \
+                patch.object(sys, "argv", ["film", "Test/001", "Denied"]):
+            try:
+                runner.main()
+            except SystemExit as exc:
+                require(exc.code == code, status)
+            else:
+                raise AssertionError(status)
+        path, = set(logs.glob("*.log")) - before
+        details = path.read_text("utf8")
+        require(all(t in details for t in (f"failure={status}", "stage=Подготовка", f"exit={code}", "Traceback"))
+                and str(path) in output.getvalue() and f"[{label}]" in output.getvalue(), status)
+        require(all(item.read_bytes() == b"protected" for item in protected), "Повреждение экспорта")
+    with patch.object(runner, "ROOT", folder / "missing"), patch.object(sys, "argv", ["film"]), \
+            redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+        try:
+            runner.main()
+        except SystemExit as exc:
+            require(exc.code == 1 and "Ошибка записи журнала" in errors.getvalue()
+                    and "Журнал подготовки" not in output.getvalue(), "Недоступный журнал")
+    print("[Успешно] Подготовка — блокировка, ошибка, прерывание, недоступный журнал")
     print("[Успешно] Лицензионная блокировка и журнал подготовки")
+
+
+def storage_checks(folder):
+    import RenderProduction as runner
+    import StudioTemp as temp
+    project = folder / "Storage"
+    project.mkdir()
+    shutil.copyfile(ROOT / "System/Diagnostics/000 - Technical Test/Project.json", project / "Project.json")
+    base = folder / "Operations"
+    (base / "other").mkdir(parents=True)
+    export = project / "Export"
+    export.mkdir()
+    log = export / "Render.log"
+    log.write_text("before")
+    state = export / "Render.json"
+    state.write_text("{}")
+    with patch.object(temp, "BASE", base), patch.object(temp.shutil, "disk_usage") as disk, \
+            patch.object(runner, "project_for", return_value=project), patch.object(runner, "execute") as launch, \
+            patch.object(sys, "argv", ["film", "Test/001", "TechnicalTest"]):
+        disk.return_value.free = 1
+        with patch.object(temp, "process_group", side_effect=OSError("job test")), \
+                patch.object(runner, "ROOT", folder), patch.object(runner, "fingerprint", return_value="sample"), \
+                redirect_stdout(io.StringIO()) as output:
+            try:
+                runner.main()
+            except SystemExit as exc:
+                require(exc.code == 1 and "[Ошибка]" in output.getvalue(), "Отказ StudioTemp")
+            path = next(p for p in (folder / "System/Temp").glob("*.log") if str(p) in output.getvalue())
+            details = path.read_text("utf8")
+            require(details.count("Свободно") == 1 and str(base / "other") in details and "job test" in details
+                    and log.read_text() == "before" and state.read_text() == "{}", "Диагностика до рендера")
+            launch.assert_not_called()
+        launch.return_value = 7
+        for verbose in (False, True):
+            with patch.object(temp, "cleanup", side_effect=OSError("cleanup test")), \
+                    redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as errors:
+                try:
+                    run(project, "TechnicalTest", audio="none", verbose=verbose)
+                except ValueError as exc:
+                    require(getattr(exc, "reported", False), str(exc))
+            result = read(state)
+            verify(project, result, "STOP")
+            notices = result["tempNotices"]
+            text = output.getvalue()
+            require(not errors.getvalue() and len(notices) == len(set(notices))
+                    and (str(base / "other") in text) == verbose
+                    and text.count("Есть другие временные каталоги") == int(not verbose), "Режим вывода")
+            for marker in ("Свободно", "cleanup test"):
+                require(text.count(marker) == 1 and sum(marker in n for n in notices) == 1, marker)
+    # Exercise the actual child stdout path without invoking any codecs.
+    record = dict(tempNotices=[], verbose=True)
+    with redirect_stdout(io.StringIO()) as output:
+        code = execute([sys.executable, "-B", "-c",
+                        "import sys; sys.path.insert(0,'System/Scripts'); import StudioTemp as t; "
+                        "t.space(1,True); t.space(1,True)"], log, record)
+    require(code == 0 and len(record["tempNotices"]) == 1 and output.getvalue().count("Свободно") == 1,
+            "Предупреждения дочерней операции")
+    print("[Успешно] StudioTemp — журналы подготовки и рендера, оба режима, без повторов")
 
 
 def failure_checks(folder):
@@ -362,6 +454,7 @@ if __name__ == "__main__":
         print("[Успешно] Защита проекта, путей, параллельного запуска и мастера")
         repeat_failure(folder)
         preparation_checks(folder)
+        storage_checks(folder)
         (folder / "Cases").mkdir()
         failure_checks(folder)
         if sys.argv[1:] != ["--guards"]:
